@@ -1,0 +1,97 @@
+name: sourcebase
+description: "A new Flutter project."
+
+publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+
+
+version: 1.0.0+10001
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Các thư viện setup cơ bản
+  get: ^4.7.3
+  rxdart: ^0.28.0
+
+  dio: ^5.9.0
+  http: ^1.6.0
+
+  sensors_plus: ^7.0.0
+  share_plus: ^12.0.1
+
+  local_auth: ^3.0.1
+  app_links: ^7.0.0
+  shared_preferences: ^2.5.4
+  cached_network_image: ^3.4.1
+  lottie: ^3.3.2
+  google_fonts: ^8.0.2
+  url_launcher: ^6.3.2
+  flutter_easyloading: ^3.0.5
+  flutter_svg: ^2.2.3
+  package_info_plus: ^9.0.0
+  connectivity_plus: ^7.0.0
+  #permission_handler: ^12.0.1
+  path_provider: ^2.1.5
+  intl: ^0.20.2
+  # Xử lý thông báo và các dịch vụ khác liên quan firebase
+  firebase_messaging: ^16.1.2
+  flutter_local_notifications: ^21.0.0
+  firebase_core: ^4.5.0
+  #  firebase_analytics: ^12.1.0
+  #  crypto: ^3.0.7
+  # Xử lý hiển thị log
+  logger: ^2.7.0
+
+  # Thư viện kiểm tra và hiển thị thông báo cập nhật app trên store
+  #flutter_in_store_app_version_checker: ^1.11.0
+
+  # Thư viện cập nhật tên app
+  rename: ^3.1.0
+  # ***************************
+
+  # ---- Hãy bắt đầu thêm các thư viện của bạn ở dưới ----
+
+  # -----------------------------------------------------
+  cupertino_icons: ^1.0.8
+
+  encrypt: ^5.0.3
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^6.0.0
+
+  # Thư viện cập nhật logo app
+  flutter_launcher_icons: "^0.14.4"
+
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: true
+  image_path: "assets/icon/icon.png" # Hãy thay bằng link ảnh của bạn
+  min_sdk_android: 21
+#  web:
+#    generate: true
+#    image_path: "path/to/image.png"
+#    background_color: "#hexcode"
+#    theme_color: "#hexcode"
+#  windows:
+#    generate: true
+#    image_path: "path/to/image.png"
+#    icon_size: 48 # min:48, max:256, default: 48
+#  macos:
+#    generate: true
+#    image_path: "path/to/image.png"
+
+flutter:
+
+
+  uses-material-design: true
+
+  assets:
+    - assets/images/
+    - assets/svgs/
+    - assets/animation/
