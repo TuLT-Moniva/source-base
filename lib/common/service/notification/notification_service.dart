@@ -15,6 +15,7 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -31,7 +32,7 @@ class NotificationService {
   NotificationService._();
   static final instance = NotificationService._();
 
-  final _messaging = FirebaseMessaging.instance;
+  FirebaseMessaging get _messaging => FirebaseMessaging.instance;
   final _localNotifications = FlutterLocalNotificationsPlugin();
 
   /// Channel hiển thị notification trên Android
@@ -48,9 +49,10 @@ class NotificationService {
   // Khởi tạo
   // ---------------------------------------------------------------------------
 
-  /// Khởi tạo notification service. Gọi 1 lần duy nhất khi app start.
+  /// Khởi tạo notification service khi Firebase app mặc định đã sẵn sàng.
   Future<void> init() async {
     if (_initialized) return;
+    if (!Firebase.apps.any((app) => app.name == defaultFirebaseAppName)) return;
 
     // Xin quyền notification
     await _requestPermission();
