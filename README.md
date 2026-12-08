@@ -2,6 +2,10 @@
 
 > Base Flutter dùng cho các dự án nội bộ – tối ưu cho tốc độ phát triển, dễ bảo trì và mở rộng lâu dài.
 
+## Khởi tạo từ bản sao Git
+
+Lockfile được kiểm tra với Flutter 3.47.9 (Dart 3.13.7). Dùng cùng phiên bản Flutter và chạy `flutter pub get --enforce-lockfile` để cài đúng bộ dependency đã chốt.
+
 ## Tổng quan kiến trúc
 
 Luồng xử lý chính trong app:
