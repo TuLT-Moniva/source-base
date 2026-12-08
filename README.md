@@ -142,11 +142,15 @@ utils/
 rename setAppName --targets ios,android --value "your-app-name"
 ```
 
-### Đổi Bundle ID
+### Đổi Bundle ID cho Android và iOS
+
+Chạy từ thư mục gốc của project và thay `com.moniva.myapp` bằng ID của app mới.
 
 ```bash
-rename setBundleId --targets android --value "your-bundle-id"
+dart tool/set_bundle_id.dart com.moniva.myapp
 ```
+
+Lệnh đặt Android `applicationId` và bundle ID của iOS `Runner` thành ID mới. Target `RunnerTests` dùng thêm hậu tố `.RunnerTests` cho cả Debug, Profile và Release. Android tiếp tục dùng namespace hiện tại cho mã Kotlin.
 
 ### Đổi logo App
 
