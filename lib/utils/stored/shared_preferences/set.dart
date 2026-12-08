@@ -1,7 +1,9 @@
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../common/constants/app_key_local.dart';
 import '../../data_global.dart';
+import 'keys.dart';
 
 class SetDataToLocal {
   static Future<void> setString({
@@ -11,25 +13,41 @@ class SetDataToLocal {
     final prefs = Get.find<SharedPreferences>();
     final encryptKey = AppDataGlobal.aesHelper.encryptText(key);
     final encrypt = AppDataGlobal.aesHelper.encryptText(data);
-    await prefs.setString(encryptKey, encrypt);
+    await prefs.setString('$storageKeyPrefix$encryptKey', encrypt);
   }
 
-  static Future<void> setBool({
-    required String key,
-    required bool data,
-  }) async {
+  static Future<void> setBool({required String key, required bool data}) async {
     await setString(key: key, data: data.toString());
   }
 
-  static Future<void> setInt({
-    required String key,
-    required int data,
-  }) async {
+  static Future<void> setInt({required String key, required int data}) async {
     await setString(key: key, data: data.toString());
   }
 
   static Future<void> clearAll() async {
     final prefs = Get.find<SharedPreferences>();
-    await prefs.clear();
+    final legacyLanguageKey = AppDataGlobal.aesHelper.encryptText(
+      AppKeyLocal.keyLang,
+    );
+    final keys = prefs.getKeys().where(
+      (key) =>
+          key == legacyLanguageKey ||
+          (key.startsWith(storageKeyPrefix) && key != legacyClearedKey),
+    );
+
+    try {
+      // Custom legacy keys cannot be distinguished from host preferences.
+      final cleared = await Future.wait([
+        prefs.setBool(legacyClearedKey, true),
+        ...keys.map(prefs.remove),
+      ]);
+      if (cleared.contains(false)) {
+        throw StateError('Could not clear storage preferences');
+      }
+    } catch (_) {
+      // SharedPreferences updates its cache before persistence completes.
+      await prefs.reload();
+      rethrow;
+    }
   }
 }
