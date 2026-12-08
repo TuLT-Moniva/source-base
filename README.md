@@ -202,4 +202,7 @@ version: 1.0.0+10001
 - Dữ liệu được mã hoá AES trước khi lưu SharedPreferences
 - Đọc: `GetDataFromLocal.getString(key: ...)` (sync)
 - Ghi: `await SetDataToLocal.setString(key: ..., data: ...)` (async)
-- Xoá tất cả: `await SetDataToLocal.clearAll()`
+- Xoá dữ liệu của lớp lưu trữ: `await SetDataToLocal.clearAll()`
+- Các khóa cũ chưa có tiền tố vẫn đọc được cho tới lần gọi `clearAll()` đầu
+  tiên. Lần xoá này giữ nguyên các khóa cũ không xác định được chủ sở hữu và
+  ngừng đọc chúng.
