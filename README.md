@@ -160,7 +160,15 @@ Lệnh đặt Android `applicationId` và bundle ID của iOS `Runner` thành ID
 dart run flutter_launcher_icons
 ```
 
-### Ý nghĩa version
+### Cập nhật version cho Android và iOS
+
+Từ thư mục gốc của project, chạy lệnh với phiên bản và số build muốn dùng.
+
+```bash
+dart tool/set_app_version.dart 1.2.0+10201
+```
+
+Lệnh cập nhật trường `version` trong `pubspec.yaml`. Ở lần build Flutter tiếp theo, Android dùng `1.2.0` cho `versionName` và `10201` cho `versionCode`. iOS dùng hai giá trị tương ứng cho `CFBundleShortVersionString` và `CFBundleVersion`. Khi phát hành bản cập nhật, chọn số build lớn hơn bản đã phát hành.
 
 ```
 version: 1.0.0+10001
