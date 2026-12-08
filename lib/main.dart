@@ -6,6 +6,7 @@ import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'app.dart';
 import 'api/url.dart';
 import 'common/service/config/config_environment.dart';
+import 'common/service/lang/translation_service.dart';
 import 'common/service/logger/http_inspector.dart';
 import 'common/theme/app_colors.dart';
 import 'common/widgets/error_main.dart';
@@ -41,6 +42,7 @@ void main() async {
     print('🔗 API URL: $mainURL');
   }
 
+  await CustomLanguage.getCurrentLang();
   runApp(const App());
   configLoading();
 }

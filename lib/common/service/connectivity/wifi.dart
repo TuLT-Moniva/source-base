@@ -73,7 +73,7 @@ class GlobalNetworkMonitor {
 
   /// Widget hiển thị khi mất kết nối
   Widget _buildOfflineWidget() {
-    final title = 'Kiểm tra kết nối'.obs;
+    final isChecking = false.obs;
     return Container(
       width: Get.width,
       margin: const EdgeInsets.symmetric(horizontal: 24),
@@ -88,11 +88,11 @@ class GlobalNetworkMonitor {
           Lottie.asset(AppAnimations.noInternet),
           Obx(
             () => CustomButton.common(
-              title: title.value,
+              title: (isChecking.value ? 'connection.checking' : 'connection.check').tr,
               onTap: () async {
-                title.value = 'Đang kiểm tra...';
+                isChecking.value = true;
                 final connected = await checkConnectivity();
-                title.value = 'Kiểm tra kết nối';
+                isChecking.value = false;
                 if (!connected) return;
 
                 _isOffline = false;

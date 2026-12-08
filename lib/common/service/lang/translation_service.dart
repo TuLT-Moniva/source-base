@@ -9,31 +9,58 @@ import 'translations/en_US.dart';
 import 'translations/vi_VN.dart';
 
 class CustomLanguage {
-  static Future<void> getCurrentLang() async {
-    final lang = GetDataFromLocal.getString(key: AppKeyLocal.keyLang);
-    lang == 'En'
-        ? Get.updateLocale(TranslationService.fallbackLocaleEn)
-        : Get.updateLocale(TranslationService.fallbackLocaleVi);
+  static Future<void>? _pending;
 
-    AppDataGlobal.language.value = lang.toUpperCase();
+  // A second tap must see the choice committed by the first tap.
+  static Future<void> _enqueue(Future<void> Function() action) {
+    final previous = _pending;
+    final next = previous == null ? action() : previous.then((_) => action());
+    final tail = next.catchError((Object _) {});
+    _pending = tail;
+    return next.whenComplete(() {
+      if (identical(_pending, tail)) _pending = null;
+    });
   }
 
-  static Future<void> doChange() async {
-    final lang = GetDataFromLocal.getString(key: AppKeyLocal.keyLang);
-    if (lang == 'En') {
-      Get.updateLocale(TranslationService.fallbackLocaleVi);
-      await SetDataToLocal.setString(key: AppKeyLocal.keyLang, data: 'Vi');
-      AppDataGlobal.language.value = "VI";
+  static Future<void> getCurrentLang() => _enqueue(() async {
+    final saved = GetDataFromLocal.getString(key: AppKeyLocal.keyLang);
+    final code = saved.trim().toLowerCase().split(RegExp('[-_]')).first;
+    await _apply(
+      code == 'en'
+          ? TranslationService.fallbackLocaleEn
+          : TranslationService.fallbackLocaleVi,
+    );
+  });
+
+  static Future<void> doChange() => _enqueue(() async {
+    final english = TranslationService.locale.languageCode != 'en';
+    await SetDataToLocal.setString(
+      key: AppKeyLocal.keyLang,
+      data: english ? 'En' : 'Vi',
+    );
+    await _apply(
+      english
+          ? TranslationService.fallbackLocaleEn
+          : TranslationService.fallbackLocaleVi,
+    );
+  });
+
+  static Future<void> _apply(Locale locale) async {
+    AppDataGlobal.language.value = locale.languageCode.toUpperCase();
+    if (Get.locale == locale) return;
+    if (Get.context == null) {
+      Get.locale = locale;
     } else {
-      Get.updateLocale(TranslationService.fallbackLocaleEn);
-      await SetDataToLocal.setString(key: AppKeyLocal.keyLang, data: 'En');
-      AppDataGlobal.language.value = "EN";
+      await Get.updateLocale(locale);
     }
   }
 }
 
 class TranslationService extends Translations {
-  static Locale? get locale => Get.deviceLocale;
+  static Locale get locale => AppDataGlobal.language.value == 'EN'
+      ? fallbackLocaleEn
+      : fallbackLocaleVi;
+  static const supportedLocales = [fallbackLocaleVi, fallbackLocaleEn];
   static const fallbackLocaleVi = Locale('vi', 'VN');
   static const fallbackLocaleEn = Locale('en', 'US');
 
