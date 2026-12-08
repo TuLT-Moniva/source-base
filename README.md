@@ -149,7 +149,7 @@ rename setBundleId --targets android --value "your-bundle-id"
 1. Vào `pubspec.yaml` → tìm `flutter_launcher_icons` → sửa `image_path`
 2. Chạy lệnh:
 ```bash
-dart run flutter_launcher_icons:generate -o
+dart run flutter_launcher_icons
 ```
 
 ### Ý nghĩa version
