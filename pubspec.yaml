@@ -13,6 +13,9 @@ dependencies:
   flutter:
     sdk: flutter
 
+  flutter_localizations:
+    sdk: flutter
+
   # Các thư viện setup cơ bản
   get: ^4.7.3
   rxdart: ^0.28.0

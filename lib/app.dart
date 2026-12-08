@@ -1,6 +1,7 @@
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:get/get.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -77,6 +78,8 @@ class _AppState extends State<App> {
         debugShowCheckedModeBanner: true,
         locale: TranslationService.locale,
         fallbackLocale: TranslationService.fallbackLocaleVi,
+        supportedLocales: TranslationService.supportedLocales,
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         translations: TranslationService(),
         initialRoute: Routes.splash,
         defaultTransition: Transition.fadeIn,
