@@ -14,7 +14,7 @@ class LogCustoms {
   LogCustoms();
 
   /// Logger instance — có thể truy cập trực tiếp: AppDataGlobal.log.logger
-  late Logger logger;
+  late Logger logger = _createLogger();
 
   bool _initialized = false;
 
@@ -24,9 +24,13 @@ class LogCustoms {
   /// Khởi tạo logger.
   Future<void> initLog() async {
     if (_initialized) return;
-    if (kDebugMode) print('************** Logger Init **************');
+    logger = _createLogger();
+  }
 
-    logger = Logger(
+  Logger _createLogger() {
+    if (kDebugMode) print('************** Logger Init **************');
+    _initialized = true;
+    return Logger(
       printer: PrettyPrinter(
         methodCount: 1,
         errorMethodCount: 5,
@@ -36,8 +40,6 @@ class LogCustoms {
         dateTimeFormat: DateTimeFormat.onlyTimeAndSinceStart,
       ),
     );
-
-    _initialized = true;
   }
 
   /// Giải phóng tài nguyên (hiện tại không cần cho mobile).
