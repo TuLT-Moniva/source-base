@@ -1,0 +1,205 @@
+# Flutter Base Structure (GetX – Easy Clean)
+
+> Base Flutter dùng cho các dự án nội bộ – tối ưu cho tốc độ phát triển, dễ bảo trì và mở rộng lâu dài.
+
+## Tổng quan kiến trúc
+
+Luồng xử lý chính trong app:
+
+```
+UI (View) → Controller (GetX) → Service / Handle API → API (Dio)
+```
+
+Nguyên tắc cốt lõi:
+- Phân tách rõ UI – Logic – Data
+- Không trộn nghiệp vụ vào UI
+- Tối ưu cho teamwork & scale project
+
+## Cấu trúc thư mục
+
+```
+lib/
+├── api/
+├── common/
+├── features/
+├── models/
+├── routes/
+├── utils/
+├── app.dart
+└── main.dart
+```
+
+---
+
+## Chi tiết từng thư mục
+
+### api/ – GỌI API THUẦN
+
+Chỉ dùng để cấu hình và gửi request HTTP (Dio).
+
+```
+api/
+├── setup_dio/
+│   ├── dio_setup.dart       (DioClient wrapper: GET, POST, PUT, PATCH, DELETE)
+│   ├── dio_retry.dart       (Interceptor tự động retry khi gặp lỗi 500, 525,...)
+│   ├── dio_error.dart       (Chuyển DioException thành message tiếng Việt)
+│   └── time_interceptor.dart (Đo thời gian request)
+└── url.dart                  (Base URL theo môi trường: dev/prod/uat/stag)
+```
+
+Nguyên tắc:
+- Không xử lý logic
+- Không nghiệp vụ
+- Chỉ request & response
+
+---
+
+### common/ – DÙNG CHUNG TOÀN APP
+
+```
+common/
+├── constants/          (Path hình, icon, animation, key local storage)
+│   ├── app_animations.dart
+│   ├── app_images.dart
+│   ├── app_key_local.dart
+│   └── app_svg.dart
+├── handle_call_api/    (Xử lý logic call API, app gọi từ đây để dùng API)
+├── service/
+│   ├── config/         (Cấu hình môi trường: Debug, PROD, STAG, UAT)
+│   ├── connectivity/   (Tự động theo dõi kết nối internet + hiện popup offline)
+│   ├── deeplinks/      (Xử lý deeplink qua app_links)
+│   ├── encrypt/        (Mã hoá AES cho log và local storage)
+│   ├── lang/           (Đa ngôn ngữ Vi/En qua GetX translations)
+│   └── logger/         (Log ra debug console)
+├── theme/              (Màu, style chữ, gradient)
+│   ├── app_colors.dart
+│   ├── app_linear_colors.dart
+│   └── app_text_styles.dart
+└── widgets/            (Widget dùng chung)
+    ├── button/         (CustomButton)
+    ├── popup/          (CustomPopup – có 3 mức ưu tiên, chống trùng lặp)
+    ├── text/           (CustomText)
+    └── error_main.dart (Màn hình lỗi ngoài ý muốn -> ErrorWidget.builder)
+```
+
+---
+
+### features/ – TÍNH NĂNG / MÀN HÌNH
+
+Mỗi feature là 1 module độc lập gồm 3 phần:
+
+```
+features/
+└── feature_name/
+    ├── binding/        (Inject controller qua Get.lazyPut)
+    ├── controller/     (Logic + state với GetxController)
+    └── view/           (UI widget)
+```
+
+---
+
+### models/ – DỮ LIỆU
+
+Chỉ chứa class dữ liệu, không logic.
+
+---
+
+### routes/ – ĐIỀU HƯỚNG
+
+```
+routes/
+├── app_routes.dart     (Khai báo tên route)
+└── app_pages.dart      (Đăng ký GetPage với binding + view)
+```
+
+---
+
+### utils/ – HÀM HỖ TRỢ
+
+```
+utils/
+├── stored/
+│   └── shared_preferences/
+│       ├── init.dart   (StorageService – khởi tạo SharedPreferences)
+│       ├── get.dart    (GetDataFromLocal – đọc dữ liệu đã mã hoá)
+│       └── set.dart    (SetDataToLocal – ghi dữ liệu có mã hoá)
+├── data_global.dart    (Biến dữ liệu dùng chung: environment, language, version,...)
+└── utils.dart          (Hàm xử lý logic dùng chung: định dạng ngày, giá tiền,...)
+```
+
+---
+
+## Hướng dẫn cấu hình
+
+### Đổi tên App
+
+```bash
+# targets: ios, android, macos, windows, linux
+rename setAppName --targets ios,android --value "your-app-name"
+```
+
+### Đổi Bundle ID
+
+```bash
+rename setBundleId --targets android --value "your-bundle-id"
+```
+
+### Đổi logo App
+
+1. Vào `pubspec.yaml` → tìm `flutter_launcher_icons` → sửa `image_path`
+2. Chạy lệnh:
+```bash
+dart run flutter_launcher_icons:generate -o
+```
+
+### Ý nghĩa version
+
+```
+version: 1.0.0+10001
+         │       │
+         │       └── phiên bản (100) + bản build số (01)
+         └── phiên bản app (1.0.0)
+```
+
+---
+
+## Tính năng có sẵn
+
+### Ngôn ngữ (Vi / En)
+
+- Mặc định: Tiếng Việt
+- File ngôn ngữ: `common/service/lang/translations/` → `vi_VN.dart`, `en_US.dart`
+- Sử dụng: `"example".tr` → hệ thống tự hiển thị ngôn ngữ tương ứng
+- Lấy ngôn ngữ hiện tại: `CustomLanguage.getCurrentLang()`
+- Chuyển đổi ngôn ngữ: `CustomLanguage.doChange()`
+
+### Kiểm tra kết nối Internet
+
+- Đã setup sẵn trong `app.dart`, chạy tự động
+- Tự hiện/ẩn popup khi mất/có kết nối
+- Custom widget thông báo: `common/service/connectivity/wifi.dart` → `_buildOfflineWidget()`
+
+### Popup thông báo (CustomPopup)
+
+- Dùng `CustomPopup` cho mọi popup thông báo
+- 3 mức độ ưu tiên (mặc định mức 1)
+  - VD: popup A (mức 2) và B (mức 1) → A hiển thị, B bị bỏ qua
+- Tự xử lý chống trùng lặp và đè popup
+
+### Deeplink
+
+- Đã setup sẵn trong `app.dart`
+- Viết hàm xử lý tại: `common/service/deeplinks/handle_deeplink.dart`
+
+### Retry API tự động
+
+- Interceptor tự retry khi gặp lỗi server (mặc định: status 500, 525)
+- Tuỳ chỉnh danh sách status code và số lần retry (mặc định: 3 lần)
+- Cấu hình tại: `api/setup_dio/dio_retry.dart`
+
+### Local Storage (mã hoá)
+
+- Dữ liệu được mã hoá AES trước khi lưu SharedPreferences
+- Đọc: `GetDataFromLocal.getString(key: ...)` (sync)
+- Ghi: `await SetDataToLocal.setString(key: ..., data: ...)` (async)
+- Xoá tất cả: `await SetDataToLocal.clearAll()`

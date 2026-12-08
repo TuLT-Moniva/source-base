@@ -1,0 +1,89 @@
+import 'package:app_links/app_links.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
+import 'package:get/get.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:sourcebase/common/service/lang/translation_service.dart';
+import 'package:sourcebase/common/service/notification/notification_service.dart';
+
+import 'common/service/connectivity/wifi.dart';
+import 'common/service/deeplinks/handle_deeplink.dart';
+import 'routes/app_pages.dart';
+import 'utils/data_global.dart';
+
+class App extends StatefulWidget {
+  const App({super.key});
+
+  @override
+  State<App> createState() => _AppState();
+}
+
+class _AppState extends State<App> {
+  // Xử lý deeplink cho ứng dụng
+  final appLinks = AppLinks();
+
+  @override
+  void initState() {
+    // TODO: implement initState
+    super.initState();
+    handleInit();
+  }
+
+  @override
+  void dispose() {
+    // TODO: implement dispose
+    super.dispose();
+    GlobalNetworkMonitor.instance.stop();
+    AppDataGlobal.log.dispose();
+  }
+
+  void handleInit() {
+    notificationService();
+    wifiCheckConnection();
+    getVersionApp();
+    handleDeepLink();
+  }
+
+  // Kiểm tra trạng thái kết nối mạng khi đang dùng app
+  void notificationService() async {
+    await NotificationService.instance.init();
+  }
+
+  // Kiểm tra trạng thái kết nối mạng khi đang dùng app
+  void wifiCheckConnection() {
+    // Hàm sẽ tự động mở stream chạy để kiểm tra trong suốt quá trình dùng App
+    GlobalNetworkMonitor.instance.start();
+  }
+
+  // Xử lý deeplink
+  void handleDeepLink() {
+    appLinks.uriLinkStream.listen((uri) async {
+      await HandleDeeplink.handle(url: uri.toString());
+    });
+  }
+
+  // Lấy thông tin version app từ
+  void getVersionApp() async {
+    final packageInfo = await PackageInfo.fromPlatform();
+    AppDataGlobal.version.value =
+        "${packageInfo.version}+${packageInfo.buildNumber}";
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+      child: GetMaterialApp(
+        debugShowCheckedModeBanner: true,
+        locale: TranslationService.locale,
+        fallbackLocale: TranslationService.fallbackLocaleVi,
+        translations: TranslationService(),
+        initialRoute: Routes.splash,
+        defaultTransition: Transition.fadeIn,
+        getPages: routePages,
+        title: AppDataGlobal.appVerWithEnv,
+        builder: EasyLoading.init(),
+      ),
+    );
+  }
+}
