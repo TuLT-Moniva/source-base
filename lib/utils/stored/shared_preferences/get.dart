@@ -2,15 +2,19 @@ import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data_global.dart';
+import 'keys.dart';
 
 class GetDataFromLocal {
   static String getString({required String key}) {
     final prefs = Get.find<SharedPreferences>();
     final encryptKey = AppDataGlobal.aesHelper.encryptText(key);
-    final data = prefs.getString(encryptKey);
+    final data =
+        prefs.getString('$storageKeyPrefix$encryptKey') ??
+        (prefs.getBool(legacyClearedKey) == true
+            ? null
+            : prefs.get(encryptKey));
 
-    // Key chưa tồn tại → trả về rỗng, không decrypt
-    if (data == null || data.isEmpty) return '';
+    if (data is! String || data.isEmpty) return '';
 
     return AppDataGlobal.aesHelper.decryptText(data);
   }
