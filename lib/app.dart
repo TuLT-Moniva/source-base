@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:get/get.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:sourcebase/common/service/lang/translation_service.dart';
-import 'package:sourcebase/common/service/notification/notification_service.dart';
 
 import 'common/service/connectivity/wifi.dart';
 import 'common/service/deeplinks/handle_deeplink.dart';
+import 'common/service/lang/translation_service.dart';
+import 'common/service/notification/notification_service.dart';
 import 'routes/app_pages.dart';
 import 'utils/data_global.dart';
 
