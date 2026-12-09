@@ -15,6 +15,7 @@ import 'package:dio/dio.dart';
 /// ```
 class RetryInterceptor extends Interceptor {
   final Dio dio;
+  static const allowRetry = 'moniva.dio.allowRetry';
 
   /// Danh sách status code sẽ được retry. Mặc định: [500, 525].
   final Set<int> statusCodes;
@@ -29,7 +30,10 @@ class RetryInterceptor extends Interceptor {
   }) : statusCodes = statusCodes.toSet();
 
   @override
-  Future<void> onError(DioException err, ErrorInterceptorHandler handler) async {
+  Future<void> onError(
+    DioException err,
+    ErrorInterceptorHandler handler,
+  ) async {
     final statusCode = err.response?.statusCode;
 
     // Chỉ retry nếu status code nằm trong danh sách
@@ -38,21 +42,27 @@ class RetryInterceptor extends Interceptor {
     }
 
     final options = err.requestOptions;
+    final readOnly = options.method == 'GET' || options.method == 'HEAD';
+    final optedIn = options.extra[allowRetry] == true;
+    final key = options.headers['Idempotency-Key'];
+    final canReplay =
+        readOnly || (optedIn && key is String && key.trim().isNotEmpty);
     final retryCount = options.extra['_retryCount'] as int? ?? 0;
-
-    // Đã vượt quá số lần retry cho phép
-    if (retryCount >= maxRetries) {
+    if (!canReplay ||
+        retryCount >= maxRetries ||
+        options.data is Stream ||
+        options.data is FormData ||
+        options.cancelToken?.isCancelled == true) {
       return handler.next(err);
     }
 
-    // Tăng bộ đếm retry
-    options.extra['_retryCount'] = retryCount + 1;
-
+    final retry = options.copyWith(
+      extra: {...options.extra, '_retryCount': retryCount + 1},
+    );
     try {
-      final response = await dio.fetch(options);
-      return handler.resolve(response);
-    } catch (_) {
-      return handler.next(err);
+      handler.resolve(await dio.fetch(retry));
+    } on DioException catch (lastError) {
+      handler.next(lastError);
     }
   }
 }

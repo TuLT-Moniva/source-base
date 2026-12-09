@@ -5,7 +5,7 @@ import 'package:flutter_easyloading/flutter_easyloading.dart';
 import '../../common/service/logger/http_inspector.dart';
 import '../../utils/data_global.dart';
 import '../url.dart';
-import 'dio_error.dart';
+import '../../common/service/logger/http_log_data.dart';
 import 'dio_retry.dart';
 import 'time_interceptor.dart';
 
@@ -15,95 +15,90 @@ class DioClient {
   Duration receiveTimeout;
 
   DioClient(this._dio, {this.receiveTimeout = Endpoints.receiveTimeout}) {
-    _dio
-      ..options.baseUrl = Endpoints.baseUrl
-      ..options.connectTimeout = Endpoints.connectionTimeout
-      ..options.receiveTimeout = receiveTimeout
-      ..options.sendTimeout = Endpoints.connectionTimeout
-      ..options.responseType = ResponseType.json
-      ..interceptors.add(timingInterceptor)
-      ..interceptors.add(RetryInterceptor(dio: _dio));
-
-    // Chỉ bật HTTP Inspector ở môi trường DEV để không ảnh hưởng performance
-    if (AppDataGlobal.environment == 'DEV') {
+    if (_dio.options.baseUrl.isEmpty) _dio.options.baseUrl = Endpoints.baseUrl;
+    _dio.options.connectTimeout ??= Endpoints.connectionTimeout;
+    _dio.options.receiveTimeout ??= receiveTimeout;
+    _dio.options.sendTimeout ??= Endpoints.connectionTimeout;
+    _dio.interceptors.add(timingInterceptor);
+    if (kDebugMode && AppDataGlobal.environment == 'DEV') {
       _dio.interceptors.add(HttpInspectorInterceptor());
     }
+    _dio.interceptors.add(RetryInterceptor(dio: _dio));
   }
 
-  // ---------------------------------------------------------------------------
-  // Helper: Ẩn x-client-secret khỏi header trước khi log
-  // ---------------------------------------------------------------------------
-  String _safeHeaders(Options? options) {
-    return options?.headers.toString().replaceAll(
-          RegExp(r'x-client-secret: [^,}]+,?'),
-          '',
-        ) ??
-        '';
-  }
+  static const errorTypeKey = 'moniva.dio.errorType';
 
-  // ---------------------------------------------------------------------------
-  // Helper: Log thành công
-  // ---------------------------------------------------------------------------
-  void _logSuccess({
-    required String method,
-    required Response response,
-    required Options? options,
-    Object? requestData,
+  Future<Response> _request(
+    String method,
+    String path, {
+    String? baseUrl,
+    Object? data,
     Map<String, dynamic>? queryParameters,
-    bool disableLog = false,
-  }) {
-    if (disableLog) return;
-    try {
-      final headers = _safeHeaders(options);
-      AppDataGlobal.log.logger.i(
-        'API $method ${response.statusCode} - ${response.requestOptions.uri} '
-        '(${timingInterceptor.totalApiTime}ms)\n'
-        'Header: $headers\n'
-        'Query: $queryParameters\n'
-        'Body: $requestData\n'
-        'Response: ${response.data}',
-      );
-    } catch (_) {}
-  }
-
-  // ---------------------------------------------------------------------------
-  // Helper: Xử lý lỗi chung
-  // ---------------------------------------------------------------------------
-  Future<Response> _handleError({
-    required String method,
-    required String url,
-    required DioException e,
-    required Options? options,
-    Object? requestData,
-    Map<String, dynamic>? queryParameters,
-    bool isHidePopup = false,
+    Options? options,
+    CancelToken? cancelToken,
+    ProgressCallback? onReceiveProgress,
+    ProgressCallback? onSendProgress,
   }) async {
-    EasyLoading.dismiss();
-
-    final headers = _safeHeaders(options);
-
-    // Log lỗi ra console
-    AppDataGlobal.log.logger.e(
-      'API $method ${e.response?.statusCode} - $url '
-      '(${timingInterceptor.totalApiTime}ms)',
-      error:
-          'Header: $headers\nBody: $requestData\nQuery: $queryParameters\n'
-          'Response: ${e.response?.data}',
+    final headers = {
+      for (final entry in Endpoints.headers.entries)
+        if (!_dio.options.headers.containsKey(entry.key))
+          entry.key: entry.value,
+      ...?options?.headers,
+    };
+    final requestOptions = (options ?? Options()).copyWith(
+      method: method,
+      headers: headers,
     );
-
-    if (kDebugMode) {
-      final errorMessage = DioExceptions.fromDioError(e).toString();
-      print(
-        'Error $method $url: ${e.response?.statusCode ?? ''} $errorMessage',
+    final target = baseUrl == null
+        ? path
+        : RequestOptions(baseUrl: baseUrl, path: path).uri.toString();
+    final watch = Stopwatch()..start();
+    late final Response response;
+    DioExceptionType? errorType;
+    try {
+      response = await _dio.request(
+        target,
+        data: data,
+        options: requestOptions,
+        queryParameters: queryParameters,
+        cancelToken: cancelToken,
+        onSendProgress: onSendProgress,
+        onReceiveProgress: onReceiveProgress,
       );
+    } on DioException catch (error) {
+      EasyLoading.dismiss();
+      final request = error.requestOptions.path.isEmpty
+          ? requestOptions.compose(
+              _dio.options,
+              target,
+              data: data,
+              queryParameters: queryParameters,
+            )
+          : error.requestOptions;
+      response =
+          error.response ?? Response(statusCode: 0, requestOptions: request);
+      errorType = error.type;
     }
-
-    return Response(statusCode: 000, requestOptions: RequestOptions());
+    watch.stop();
+    response.extra = {
+      ...response.extra,
+      if (errorType != null) errorTypeKey: errorType,
+      TimingInterceptor.elapsedKey: watch.elapsedMilliseconds,
+    };
+    if (kDebugMode) {
+      final request = response.requestOptions;
+      final message =
+          'API $method ${response.statusCode} - ${HttpLogData.url(request.uri)} '
+          '(${watch.elapsedMilliseconds}ms)';
+      if (errorType != null) {
+        AppDataGlobal.log.logger.e(message, error: errorType);
+      } else {
+        AppDataGlobal.log.logger.i(message);
+      }
+    }
+    return response;
   }
 
-  // ---------------------------------------------------------------------------
-  // GET
-  // ---------------------------------------------------------------------------
   Future<Response> get(
     String url, {
     String? baseUrl,
@@ -112,42 +107,16 @@ class DioClient {
     CancelToken? cancelToken,
     ProgressCallback? onReceiveProgress,
     bool isHidePopup = false,
-  }) async {
-    try {
-      _dio.options.headers = Endpoints.headers;
-      if (baseUrl != null) _dio.options.baseUrl = baseUrl;
+  }) => _request(
+    'GET',
+    url,
+    baseUrl: baseUrl,
+    queryParameters: queryParameters,
+    options: options,
+    cancelToken: cancelToken,
+    onReceiveProgress: onReceiveProgress,
+  );
 
-      final response = await _dio.get(
-        url,
-        queryParameters: queryParameters,
-        options: options,
-        cancelToken: cancelToken,
-        onReceiveProgress: onReceiveProgress,
-      );
-
-      _logSuccess(
-        method: 'GET',
-        response: response,
-        options: options,
-        queryParameters: queryParameters,
-      );
-
-      return response;
-    } on DioException catch (e) {
-      return _handleError(
-        method: 'GET',
-        url: url,
-        e: e,
-        options: options,
-        queryParameters: queryParameters,
-        isHidePopup: isHidePopup,
-      );
-    }
-  }
-
-  // ---------------------------------------------------------------------------
-  // POST
-  // ---------------------------------------------------------------------------
   Future<Response> post(
     String url, {
     data,
@@ -158,46 +127,18 @@ class DioClient {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
     bool isHidePopup = false,
-  }) async {
-    try {
-      _dio.options.headers = Endpoints.headers;
-      if (baseUrl != null) _dio.options.baseUrl = baseUrl;
+  }) => _request(
+    'POST',
+    url,
+    baseUrl: baseUrl,
+    data: data,
+    queryParameters: queryParameters,
+    options: options,
+    cancelToken: cancelToken,
+    onSendProgress: onSendProgress,
+    onReceiveProgress: onReceiveProgress,
+  );
 
-      final response = await _dio.post(
-        url,
-        data: data,
-        queryParameters: queryParameters,
-        options: options,
-        cancelToken: cancelToken,
-        onSendProgress: onSendProgress,
-        onReceiveProgress: onReceiveProgress,
-      );
-
-      _logSuccess(
-        method: 'POST',
-        response: response,
-        options: options,
-        requestData: data,
-        queryParameters: queryParameters,
-      );
-
-      return response;
-    } on DioException catch (e) {
-      return _handleError(
-        method: 'POST',
-        url: url,
-        e: e,
-        options: options,
-        requestData: data,
-        queryParameters: queryParameters,
-        isHidePopup: isHidePopup,
-      );
-    }
-  }
-
-  // ---------------------------------------------------------------------------
-  // PUT
-  // ---------------------------------------------------------------------------
   Future<Response> put(
     String url, {
     data,
@@ -207,45 +148,17 @@ class DioClient {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
     bool isHidePopup = false,
-  }) async {
-    try {
-      _dio.options.headers = Endpoints.headers;
+  }) => _request(
+    'PUT',
+    url,
+    data: data,
+    queryParameters: queryParameters,
+    options: options,
+    cancelToken: cancelToken,
+    onSendProgress: onSendProgress,
+    onReceiveProgress: onReceiveProgress,
+  );
 
-      final response = await _dio.put(
-        url,
-        data: data,
-        queryParameters: queryParameters,
-        options: options,
-        cancelToken: cancelToken,
-        onSendProgress: onSendProgress,
-        onReceiveProgress: onReceiveProgress,
-      );
-
-      _logSuccess(
-        method: 'PUT',
-        response: response,
-        options: options,
-        requestData: data,
-        queryParameters: queryParameters,
-      );
-
-      return response;
-    } on DioException catch (e) {
-      return _handleError(
-        method: 'PUT',
-        url: url,
-        e: e,
-        options: options,
-        requestData: data,
-        queryParameters: queryParameters,
-        isHidePopup: isHidePopup,
-      );
-    }
-  }
-
-  // ---------------------------------------------------------------------------
-  // PATCH
-  // ---------------------------------------------------------------------------
   Future<Response> patch(
     String url, {
     data,
@@ -255,45 +168,17 @@ class DioClient {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
     bool isHidePopup = false,
-  }) async {
-    try {
-      _dio.options.headers = Endpoints.headers;
+  }) => _request(
+    'PATCH',
+    url,
+    data: data,
+    queryParameters: queryParameters,
+    options: options,
+    cancelToken: cancelToken,
+    onSendProgress: onSendProgress,
+    onReceiveProgress: onReceiveProgress,
+  );
 
-      final response = await _dio.patch(
-        url,
-        data: data,
-        queryParameters: queryParameters,
-        options: options,
-        cancelToken: cancelToken,
-        onSendProgress: onSendProgress,
-        onReceiveProgress: onReceiveProgress,
-      );
-
-      _logSuccess(
-        method: 'PATCH',
-        response: response,
-        options: options,
-        requestData: data,
-        queryParameters: queryParameters,
-      );
-
-      return response;
-    } on DioException catch (e) {
-      return _handleError(
-        method: 'PATCH',
-        url: url,
-        e: e,
-        options: options,
-        requestData: data,
-        queryParameters: queryParameters,
-        isHidePopup: isHidePopup,
-      );
-    }
-  }
-
-  // ---------------------------------------------------------------------------
-  // DELETE
-  // ---------------------------------------------------------------------------
   Future<Response> delete(
     String url, {
     data,
@@ -301,39 +186,14 @@ class DioClient {
     Options? options,
     CancelToken? cancelToken,
     bool isHidePopup = false,
-  }) async {
-    try {
-      _dio.options.headers = Endpoints.headers;
-
-      final response = await _dio.delete(
-        url,
-        data: data,
-        queryParameters: queryParameters,
-        options: options,
-        cancelToken: cancelToken,
-      );
-
-      _logSuccess(
-        method: 'DELETE',
-        response: response,
-        options: options,
-        requestData: data,
-        queryParameters: queryParameters,
-      );
-
-      return response;
-    } on DioException catch (e) {
-      return _handleError(
-        method: 'DELETE',
-        url: url,
-        e: e,
-        options: options,
-        requestData: data,
-        queryParameters: queryParameters,
-        isHidePopup: isHidePopup,
-      );
-    }
-  }
+  }) => _request(
+    'DELETE',
+    url,
+    data: data,
+    queryParameters: queryParameters,
+    options: options,
+    cancelToken: cancelToken,
+  );
 }
 
 class Endpoints {

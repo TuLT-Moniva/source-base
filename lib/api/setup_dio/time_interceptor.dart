@@ -1,36 +1,34 @@
 import 'package:dio/dio.dart';
 
 class TimingInterceptor extends Interceptor {
-  int totalApiTime = 0; // Biến để lưu tổng thời gian gọi API
+  static const _watchKey = 'moniva.dio.stopwatch';
+  static const elapsedKey = 'moniva.dio.elapsedMs';
+  int totalApiTime = 0;
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    // Ghi lại thời gian bắt đầu
-    options.extra['startTime'] = DateTime.now();
-    super.onRequest(options, handler);
+    options.extra[_watchKey] = Stopwatch()..start();
+    handler.next(options);
+  }
+
+  void _finish(RequestOptions request) {
+    final watch = request.extra.remove(_watchKey);
+    if (watch is Stopwatch) {
+      watch.stop();
+      request.extra[elapsedKey] = watch.elapsedMilliseconds;
+      totalApiTime += watch.elapsedMilliseconds;
+    }
   }
 
   @override
   void onResponse(Response response, ResponseInterceptorHandler handler) {
-    // Tính toán thời gian kết thúc
-    final startTime = response.requestOptions.extra['startTime'];
-    if (startTime is DateTime) {
-      final endTime = DateTime.now();
-      final duration = endTime.difference(startTime).inMilliseconds;
-      totalApiTime += duration;
-    }
-    super.onResponse(response, handler);
+    _finish(response.requestOptions);
+    handler.next(response);
   }
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
-    // Tính toán thời gian nếu có lỗi
-    final startTime = err.requestOptions.extra['startTime'];
-    if (startTime is DateTime) {
-      final endTime = DateTime.now();
-      final duration = endTime.difference(startTime).inMilliseconds;
-      totalApiTime += duration;
-    }
-    super.onError(err, handler);
+    _finish(err.requestOptions);
+    handler.next(err);
   }
 }
