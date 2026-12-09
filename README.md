@@ -209,7 +209,10 @@ version: 1.0.0+10001
 
 ### Retry API tự động
 
-- Mặc định chỉ GET và HEAD được gửi lại khi gặp HTTP 500 hoặc 525. Với thao tác ghi, chỉ bật khi backend hỗ trợ chống trùng: truyền cùng `Idempotency-Key` trong header và `Options(extra: {RetryInterceptor.allowRetry: true})`. Stream và FormData chỉ gửi một lần.
+- HTTP 401 gọi một lần `onUnauthorized(response)` ngay khi nhận phản hồi.
+- HTTP 500–599 tự gửi lại tối đa 3 lần cho mọi phương thức (tối đa 4 lần gửi). Nếu phản hồi cuối vẫn là 5xx, client gọi `onServerError(response)` một lần. Nếu thành công thì trả kết quả ngay. Nếu lần sau trả 401 thì gọi `onUnauthorized`.
+- Hai hàm mặc định rỗng nằm trong `lib/api/setup_dio/api_error_actions.dart`. Có thể viết logic trực tiếp ở đó hoặc truyền một instance qua `DioClient(dio, errorActions: ...)`.
+- Với thao tác ghi, dùng idempotency key nếu backend hỗ trợ chống trùng, hoặc tắt retry cho request đó bằng `Options(extra: {RetryInterceptor.allowRetry: false})`. Body kiểu `Stream` chỉ gửi một lần. Trong hai trường hợp này, phản hồi 5xx đầu tiên đã là phản hồi cuối. Với multipart, dùng file, bytes hoặc stream factory có thể mở lại khi retry.
 - Khi server trả lỗi HTTP, `DioClient` giữ status, headers và body. Lỗi không có phản hồi vẫn có status `0`; đọc `response.extra[DioClient.errorTypeKey]` để phân biệt timeout, hủy và lỗi kết nối.
 - `response.extra[TimingInterceptor.elapsedKey]` là thời gian của riêng lần gọi, gồm cả retry. Inspector ghi cấu trúc body đã che giá trị; nội dung copy hoặc export cũng dùng bản đã che.
 - Tuỳ chỉnh danh sách status code và số lần retry (mặc định: 3 lần)

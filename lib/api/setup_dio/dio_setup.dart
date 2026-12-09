@@ -6,6 +6,7 @@ import '../../common/service/logger/http_inspector.dart';
 import '../../utils/data_global.dart';
 import '../url.dart';
 import '../../common/service/logger/http_log_data.dart';
+import 'api_error_actions.dart';
 import 'dio_retry.dart';
 import 'time_interceptor.dart';
 
@@ -14,7 +15,13 @@ class DioClient {
   final timingInterceptor = TimingInterceptor();
   Duration receiveTimeout;
 
-  DioClient(this._dio, {this.receiveTimeout = Endpoints.receiveTimeout}) {
+  final ApiErrorActions errorActions;
+
+  DioClient(
+    this._dio, {
+    this.receiveTimeout = Endpoints.receiveTimeout,
+    this.errorActions = const ApiErrorActions(),
+  }) {
     if (_dio.options.baseUrl.isEmpty) _dio.options.baseUrl = Endpoints.baseUrl;
     _dio.options.connectTimeout ??= Endpoints.connectionTimeout;
     _dio.options.receiveTimeout ??= receiveTimeout;
@@ -45,7 +52,12 @@ class DioClient {
           entry.key: entry.value,
       ...?options?.headers,
     };
+    final validate = options?.validateStatus ?? _dio.options.validateStatus;
     final requestOptions = (options ?? Options()).copyWith(
+      validateStatus: (status) =>
+          status != 401 &&
+          !RetryInterceptor.isServerError(status) &&
+          validate(status),
       method: method,
       headers: headers,
     );
@@ -95,6 +107,12 @@ class DioClient {
       } else {
         AppDataGlobal.log.logger.i(message);
       }
+    }
+    // Dispatch once at the client boundary, after all Dio retries have settled.
+    if (response.statusCode == 401) {
+      await errorActions.onUnauthorized(response);
+    } else if (RetryInterceptor.isServerError(response.statusCode)) {
+      await errorActions.onServerError(response);
     }
     return response;
   }

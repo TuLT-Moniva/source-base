@@ -17,7 +17,10 @@ class RetryInterceptor extends Interceptor {
   final Dio dio;
   static const allowRetry = 'moniva.dio.allowRetry';
 
-  /// Danh sách status code sẽ được retry. Mặc định: [500, 525].
+  static bool isServerError(int? status) =>
+      status != null && status >= 500 && status <= 599;
+
+  /// By default, retry all HTTP server errors.
   final Set<int> statusCodes;
 
   /// Số lần retry tối đa. Mặc định: 3.
@@ -25,9 +28,10 @@ class RetryInterceptor extends Interceptor {
 
   RetryInterceptor({
     required this.dio,
-    List<int> statusCodes = const [500, 525],
+    List<int>? statusCodes,
     this.maxRetries = 3,
-  }) : statusCodes = statusCodes.toSet();
+  }) : statusCodes =
+           statusCodes?.toSet() ?? {for (var i = 500; i <= 599; i++) i};
 
   @override
   Future<void> onError(
@@ -37,26 +41,24 @@ class RetryInterceptor extends Interceptor {
     final statusCode = err.response?.statusCode;
 
     // Chỉ retry nếu status code nằm trong danh sách
-    if (statusCode == null || !statusCodes.contains(statusCode)) {
+    if (statusCode == null ||
+        statusCode == 401 ||
+        !statusCodes.contains(statusCode)) {
       return handler.next(err);
     }
 
     final options = err.requestOptions;
-    final readOnly = options.method == 'GET' || options.method == 'HEAD';
-    final optedIn = options.extra[allowRetry] == true;
-    final key = options.headers['Idempotency-Key'];
-    final canReplay =
-        readOnly || (optedIn && key is String && key.trim().isNotEmpty);
     final retryCount = options.extra['_retryCount'] as int? ?? 0;
-    if (!canReplay ||
+    if (options.extra[allowRetry] == false ||
         retryCount >= maxRetries ||
         options.data is Stream ||
-        options.data is FormData ||
         options.cancelToken?.isCancelled == true) {
       return handler.next(err);
     }
 
+    final data = options.data;
     final retry = options.copyWith(
+      data: data is FormData ? data.clone() : data,
       extra: {...options.extra, '_retryCount': retryCount + 1},
     );
     try {
