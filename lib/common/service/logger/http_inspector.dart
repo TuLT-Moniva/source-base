@@ -8,6 +8,8 @@ import 'package:get/get.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'http_log_data.dart';
+
 // =============================================================================
 // Tiện ích dùng chung cho Inspector
 // =============================================================================
@@ -416,8 +418,8 @@ class HttpCall {
   void updateResponseInfo(dio.Response response) {
     responseTime = DateTime.now();
     statusCode = response.statusCode;
-    responseHeaders = response.headers.map;
-    responseData = response.data;
+    responseHeaders = HttpLogData.headers(response.headers.map);
+    responseData = HttpLogData.body(response.data);
     duration = responseTime!.difference(requestTime).inMilliseconds;
 
     if (responseData != null) {
@@ -435,9 +437,9 @@ class HttpCall {
   void updateErrorInfo(dio.DioException err) {
     responseTime = DateTime.now();
     statusCode = err.response?.statusCode ?? 0;
-    responseHeaders = err.response?.headers.map ?? {};
-    responseData = err.response?.data ?? err.message;
-    error = err.message;
+    responseHeaders = HttpLogData.headers(err.response?.headers.map ?? {});
+    responseData = HttpLogData.body(err.response?.data);
+    error = err.type.name;
     duration = responseTime!.difference(requestTime).inMilliseconds;
     tags = _buildTags();
   }
@@ -562,19 +564,23 @@ class HttpInspector extends GetxController {
     });
   }
 
+  final _pending = Expando<HttpCall>();
+  int _sequence = 0;
+
   /// Ghi log request mới.
   void logRequest(dio.RequestOptions request, {dynamic data}) {
     if (!kDebugMode) return;
 
     final call = HttpCall(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      url: request.uri.toString(),
+      id: (++_sequence).toString(),
+      url: HttpLogData.url(request.uri),
       method: request.method,
       requestTime: DateTime.now(),
-      requestHeaders: request.headers,
-      requestData: data,
+      requestHeaders: HttpLogData.headers(request.headers),
+      requestData: HttpLogData.body(data),
     );
 
+    _pending[request] = call;
     _calls.insert(0, call);
     // Giới hạn tối đa 100 request
     if (_calls.length > 100) _calls.removeRange(100, _calls.length);
@@ -584,28 +590,14 @@ class HttpInspector extends GetxController {
   /// Ghi log response thành công.
   void logResponse(dio.Response response) {
     if (!kDebugMode) return;
-    final call = _findPendingCall(
-      response.requestOptions.uri.toString(),
-      response.requestOptions.method,
-    );
-    call?.updateResponseInfo(response);
+    _pending[response.requestOptions]?.updateResponseInfo(response);
+    _pending[response.requestOptions] = null;
   }
 
-  /// Ghi log lỗi.
   void logError(dio.DioException error) {
     if (!kDebugMode) return;
-    final call = _findPendingCall(
-      error.requestOptions.uri.toString(),
-      error.requestOptions.method,
-    );
-    call?.updateErrorInfo(error);
-  }
-
-  /// Tìm request đang chờ response (chưa có responseTime).
-  HttpCall? _findPendingCall(String url, String method) {
-    return _calls.firstWhereOrNull(
-      (c) => c.url == url && c.method == method && c.responseTime == null,
-    );
+    _pending[error.requestOptions]?.updateErrorInfo(error);
+    _pending[error.requestOptions] = null;
   }
 
   /// Mở màn hình inspector.
