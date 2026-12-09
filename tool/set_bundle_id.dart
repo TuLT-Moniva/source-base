@@ -15,10 +15,9 @@ String updateIosTarget(String project, String target, String id) {
   ).firstMatch(project);
   final references = configurations == null
       ? <String>[]
-      : RegExp(r'([A-Fa-f0-9]{24})\s*/\*')
-            .allMatches(configurations[1]!)
-            .map((match) => match[1]!)
-            .toList();
+      : RegExp(
+          r'([A-Fa-f0-9]{24})\s*/\*',
+        ).allMatches(configurations[1]!).map((match) => match[1]!).toList();
   if (references.isEmpty) {
     throw FormatException('Missing build configurations for $target');
   }
@@ -57,8 +56,18 @@ void main(List<String> arguments) {
   try {
     final gradle = android.readAsStringSync();
     final project = ios.readAsStringSync();
-    final newGradle = replaceOnce(
+    final namespace = RegExp(
+      r'^(\s*namespace\s*=\s*)"([A-Za-z_][\w]*(?:\.[A-Za-z_][\w]*)*)"',
+      multiLine: true,
+    );
+    final renamedNamespace = replaceOnce(
       gradle,
+      namespace,
+      (match) => '${match[1]}"$id"',
+    );
+    final oldNamespace = namespace.firstMatch(gradle)![2]!;
+    final newGradle = replaceOnce(
+      renamedNamespace,
       RegExp(r'^(\s*applicationId\s*=\s*)"[^"\n]+"', multiLine: true),
       (match) => '${match[1]}"$id"',
     );
@@ -69,6 +78,36 @@ void main(List<String> arguments) {
       '$id.RunnerTests',
     );
 
+    File activityFile(String package) => File(
+      'android/app/src/main/kotlin/${package.replaceAll('.', '/')}/MainActivity.kt',
+    );
+    final original = activityFile(oldNamespace);
+    final destination = activityFile(id);
+    final move = original.path != destination.path && original.existsSync();
+    if (move &&
+        destination.existsSync() &&
+        !FileSystemEntity.identicalSync(original.path, destination.path)) {
+      throw FileSystemException('Destination already exists', destination.path);
+    }
+    // A previous run may already have moved the file before updating Gradle.
+    final activity = original.existsSync() ? original : destination;
+    final kotlin = activity.readAsStringSync();
+    final newKotlin = replaceOnce(
+      kotlin,
+      RegExp(r'^(\s*package[ \t]+)([\w.]+)', multiLine: true),
+      (match) {
+        if (match[2] != oldNamespace && match[2] != id) {
+          throw FormatException('Unexpected MainActivity package: ${match[2]}');
+        }
+        return '${match[1]}$id';
+      },
+    );
+
+    if (move) {
+      destination.parent.createSync(recursive: true);
+      original.renameSync(destination.path);
+    }
+    if (newKotlin != kotlin) destination.writeAsStringSync(newKotlin);
     if (newGradle != gradle) android.writeAsStringSync(newGradle);
     if (newProject != project) ios.writeAsStringSync(newProject);
     stdout.writeln(
