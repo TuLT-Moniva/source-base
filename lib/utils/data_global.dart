@@ -10,6 +10,7 @@ class AppDataGlobal {
   static RxString language = ''.obs;
 
   static RxBool isNeedUpdate = false.obs;
+  static final appName = ''.obs;
   static RxString version = "".obs;
 
   static String get appVerWithEnv {

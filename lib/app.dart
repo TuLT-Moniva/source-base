@@ -41,7 +41,7 @@ class _AppState extends State<App> {
   void handleInit() {
     notificationService();
     wifiCheckConnection();
-    getVersionApp();
+    loadAppIdentity();
     handleDeepLink();
   }
 
@@ -63,9 +63,9 @@ class _AppState extends State<App> {
     });
   }
 
-  // Lấy thông tin version app từ
-  void getVersionApp() async {
+  void loadAppIdentity() async {
     final packageInfo = await PackageInfo.fromPlatform();
+    AppDataGlobal.appName.value = packageInfo.appName;
     AppDataGlobal.version.value =
         "${packageInfo.version}+${packageInfo.buildNumber}";
   }
@@ -75,7 +75,7 @@ class _AppState extends State<App> {
     return GestureDetector(
       onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
       child: GetMaterialApp(
-        debugShowCheckedModeBanner: true,
+        debugShowCheckedModeBanner: false,
         locale: TranslationService.locale,
         fallbackLocale: TranslationService.fallbackLocaleVi,
         supportedLocales: TranslationService.supportedLocales,
