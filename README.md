@@ -150,7 +150,7 @@ Chạy từ thư mục gốc của project và thay `com.moniva.myapp` bằng ID
 dart tool/set_bundle_id.dart com.moniva.myapp
 ```
 
-Lệnh đặt Android `applicationId` và bundle ID của iOS `Runner` thành ID mới. Target `RunnerTests` dùng thêm hậu tố `.RunnerTests` cho cả Debug, Profile và Release. Android tiếp tục dùng namespace hiện tại cho mã Kotlin.
+Trên Android, lệnh cập nhật `applicationId`, `namespace` và khai báo `package` của `MainActivity.kt`, đồng thời chuyển file vào thư mục Kotlin tương ứng (ví dụ `android/app/src/main/kotlin/com/moniva/myapp/MainActivity.kt`). Trên iOS, `Runner` dùng ID mới và `RunnerTests` dùng thêm hậu tố `.RunnerTests` cho cả Debug, Profile và Release.
 
 ### Đổi logo App
 
