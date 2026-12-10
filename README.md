@@ -135,11 +135,18 @@ utils/
 
 ## Hướng dẫn cấu hình
 
+Từ thư mục gốc của project, chạy `flutter pub get` lần đầu để cài các dependency. Mở menu bằng lệnh sau.
+
+```bash
+dart tool/setup.dart
+```
+
+Chọn **1** để lần lượt nhập tên app, đường dẫn logo PNG, application/bundle ID và version cho Android/iOS. Nhấn **Enter** để giữ giá trị hiện tại. CLI hiển thị các thay đổi trước khi ghi, nhập **y** để áp dụng. Chọn **2–5** để cập nhật riêng từng mục hoặc **0** để thoát.
+
 ### Đổi tên App
 
 ```bash
-# targets: ios, android, macos, windows, linux
-rename setAppName --targets ios,android --value "your-app-name"
+dart tool/set_app_name.dart "Moniva Shop"
 ```
 
 ### Đổi Bundle ID cho Android và iOS
@@ -154,10 +161,10 @@ Trên Android, lệnh cập nhật `applicationId`, `namespace` và khai báo `p
 
 ### Đổi logo App
 
-1. Vào `pubspec.yaml` → tìm `flutter_launcher_icons` → sửa `image_path`
-2. Chạy lệnh:
+Truyền đường dẫn tới file PNG. Lệnh tạo launcher icon cho Android/iOS và lưu ảnh nguồn vào `image_path` của project.
+
 ```bash
-dart run flutter_launcher_icons
+dart tool/set_app_logo.dart "/duong dan/logo.png"
 ```
 
 ### Cập nhật version cho Android và iOS
