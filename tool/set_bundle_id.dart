@@ -42,8 +42,9 @@ String updateIosTarget(String project, String target, String id) {
   return project;
 }
 
+final validId = RegExp(r'^[a-zA-Z][a-zA-Z0-9]*(\.[a-zA-Z][a-zA-Z0-9]*)+$');
+
 void main(List<String> arguments) {
-  final validId = RegExp(r'^[a-zA-Z][a-zA-Z0-9]*(\.[a-zA-Z][a-zA-Z0-9]*)+$');
   if (arguments.length != 1 || !validId.hasMatch(arguments.single)) {
     stderr.writeln('Usage: dart tool/set_bundle_id.dart com.example.myapp');
     exitCode = 64;

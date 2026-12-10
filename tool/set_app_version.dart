@@ -1,13 +1,17 @@
 import 'dart:io';
 
-void main(List<String> arguments) {
-  final version = arguments.length == 1 ? arguments.single : '';
+bool validVersion(String version) {
   final format = RegExp(
     r'^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\+([1-9][0-9]{0,9})$',
   );
   final match = format.firstMatch(version);
   // Google Play caps versionCode at 2,100,000,000.
-  if (match == null || int.parse(match[1]!) > 2100000000) {
+  return match != null && int.parse(match[1]!) <= 2100000000;
+}
+
+void main(List<String> arguments) {
+  final version = arguments.length == 1 ? arguments.single : '';
+  if (!validVersion(version)) {
     stderr.writeln('Usage: dart tool/set_app_version.dart 1.2.0+10201');
     stderr.writeln(
       'Use MAJOR.MINOR.PATCH+BUILD with BUILD from 1 to 2100000000.',
