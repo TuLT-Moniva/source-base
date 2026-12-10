@@ -141,7 +141,9 @@ Từ thư mục gốc của project, chạy `flutter pub get` lần đầu để
 dart tool/setup.dart
 ```
 
-Chọn **1** để lần lượt nhập tên app, đường dẫn logo PNG, application/bundle ID và version cho Android/iOS. Nhấn **Enter** để giữ giá trị hiện tại. CLI hiển thị các thay đổi trước khi ghi, nhập **y** để áp dụng. Chọn **2–5** để cập nhật riêng từng mục hoặc **0** để thoát.
+Chọn **1** để lần lượt nhập tên app, đường dẫn logo PNG, application/bundle ID và version cho Android/iOS. Mỗi bước hiển thị giá trị sẽ dùng khi nhấn **Enter**. CLI hiển thị các thay đổi trước khi ghi, nhập **y** để áp dụng. Chọn **2–5** để cập nhật riêng từng mục hoặc **0** để thoát.
+
+Chọn **0. Quay lại** trong menu version hoặc nhập `:back` để quay lại bước trước, kể cả ở màn hình xác nhận. Các giá trị vừa nhập được giữ khi di chuyển giữa các bước. Quay lại từ bước đầu sẽ trở về menu chính và bỏ các thay đổi đang chờ.
 
 ### Đổi tên App
 
@@ -161,13 +163,17 @@ Trên Android, lệnh cập nhật `applicationId`, `namespace` và khai báo `p
 
 ### Đổi logo App
 
-Truyền đường dẫn tới file PNG. Lệnh tạo launcher icon cho Android/iOS và lưu ảnh nguồn vào `image_path` của project.
+Trong menu, CLI liệt kê PNG trong `assets/logo/`. Nếu có một ảnh, nhấn **Enter** để chọn. Nếu có nhiều ảnh, chọn theo số. Bạn cũng có thể nhập đường dẫn khác, hoặc chọn **0** để giữ logo hiện tại.
+
+Để dùng lệnh riêng, truyền đường dẫn tới file PNG. Lệnh tạo launcher icon cho Android/iOS và lưu ảnh nguồn vào `image_path` của project.
 
 ```bash
 dart tool/set_app_logo.dart "/duong dan/logo.png"
 ```
 
 ### Cập nhật version cho Android và iOS
+
+Trong menu setup, chọn **5** (hoặc tới bước version khi chọn **1**). Chọn **Tăng build** để đi từ `1.0.0+10008` lên `1.0.0+10009`. Chọn **Đổi phiên bản app** và nhập `1.0.1` để bắt đầu bản mới ở `1.0.1+10101`. Khi build đã tới đuôi `99`, hãy đổi phiên bản hoặc chọn **Nhập đầy đủ** để đặt build riêng. Nhấn Enter để giữ nguyên.
 
 Từ thư mục gốc của project, chạy lệnh với phiên bản và số build muốn dùng.
 
@@ -177,7 +183,7 @@ dart tool/set_app_version.dart 1.2.0+10201
 
 Lệnh cập nhật trường `version` trong `pubspec.yaml`. Ở lần build Flutter tiếp theo, Android dùng `1.2.0` cho `versionName` và `10201` cho `versionCode`. iOS dùng hai giá trị tương ứng cho `CFBundleShortVersionString` và `CFBundleVersion`. Khi phát hành bản cập nhật, chọn số build lớn hơn bản đã phát hành.
 
-```
+`````
 version: 1.0.0+10001
          │       │
          │       └── phiên bản (100) + bản build số (01)
