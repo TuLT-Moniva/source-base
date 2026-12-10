@@ -70,6 +70,7 @@ dev_dependencies:
 
   # Thư viện cập nhật logo app
   flutter_launcher_icons: "^0.14.4"
+  image: ^4.7.2
 
 flutter_launcher_icons:
   android: true
