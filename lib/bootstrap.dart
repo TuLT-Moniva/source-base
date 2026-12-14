@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
+import 'package:get/get.dart';
 
 import 'app.dart';
 import 'api/url.dart';
@@ -10,6 +11,7 @@ import 'common/service/lang/translation_service.dart';
 import 'common/service/logger/http_inspector.dart';
 import 'common/theme/app_colors.dart';
 import 'common/widgets/error_main.dart';
+import 'routes/app_pages.dart';
 import 'utils/data_global.dart';
 
 Future<void> bootstrap(String environment) async {
@@ -20,7 +22,11 @@ Future<void> bootstrap(String environment) async {
     if (kDebugMode) {
       debugPrint('❌ Error: ${details.exception}');
     }
-    return ErrorMainWidget('${details.exception}');
+    return ErrorMainWidget(
+      onReturnHome: Get.key.currentState == null
+          ? null
+          : () => Get.offAllNamed(Routes.splash),
+    );
   };
   //
   // await Firebase.initializeApp(

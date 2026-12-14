@@ -1,66 +1,87 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
-import '../../routes/app_pages.dart';
-import '../constants/app_images.dart';
-import '../theme/app_text_styles.dart';
+import '../service/lang/translations/en_US.dart';
+import '../service/lang/translations/vi_VN.dart';
 
 class ErrorMainWidget extends StatelessWidget {
-  String exception;
+  const ErrorMainWidget({super.key, this.onReturnHome});
 
-  ErrorMainWidget(this.exception, {super.key});
+  final VoidCallback? onReturnHome;
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      child: Container(
-        width: Get.width,
-        height: Get.height,
-        color: const Color(0xFFfdd100),
-        child: Column(
-          mainAxisSize: MainAxisSize.max,
-          children: [
-            const SizedBox(
-              height: 40,
-            ),
-            SizedBox(
-              height: Get.height / 2,
-              width: Get.width,
-              child: Image(
-                image: AssetImage(AppImages.errorMain),
-                fit: BoxFit.fill,
-              ),
-            ),
-            Text('Có lỗi xảy ra', style: TextAppStyle.s20W700()),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-              child: Text(
-                exception,
-                style: TextAppStyle.s16W700(),
-                maxLines: 8,
-              ),
-            ),
-            const SizedBox(
-              height: 20,
-            ),
-            GestureDetector(
-              onTap: () => Get.offAllNamed(Routes.splash),
-              child: Container(
-                width: 250,
-                height: 80,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(24),
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final strings = Localizations.maybeLocaleOf(context)?.languageCode == 'en'
+        ? en_US
+        : vi_VN;
+
+    // An error can replace a widget above the app's Directionality.
+    return Directionality(
+      textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
+      child: Material(
+        color: colors.surface,
+        child: Center(
+          child: SingleChildScrollView(
+            primary: false,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 400),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 32,
                 ),
-                child: Center(
-                  child: Text(
-                    'Về Trang chủ',
-                    style: TextAppStyle.s16W700(),
-                  ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: colors.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Icon(
+                          Icons.layers_clear_outlined,
+                          color: colors.onSurfaceVariant,
+                          size: 28,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        strings['error.title']!,
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          color: colors.onSurface,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      strings[onReturnHome == null
+                          ? 'error.restart'
+                          : 'error.recover']!,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        height: 1.5,
+                      ),
+                    ),
+                    if (onReturnHome != null) ...[
+                      const SizedBox(height: 24),
+                      FilledButton(
+                        onPressed: onReturnHome,
+                        child: Text(strings['error.home']!),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
