@@ -4,4 +4,8 @@ const Map<String, String> en_US = {
   "example": "English",
   "connection.check": "Check connection",
   "connection.checking": "Checking...",
+  "error.title": "This screen couldn’t load",
+  "error.recover": "Return to the home screen to continue.",
+  "error.restart": "Close and reopen the app to try again.",
+  "error.home": "Return to home",
 };
