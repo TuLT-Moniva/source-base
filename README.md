@@ -192,6 +192,82 @@ version: 1.0.0+10001
 
 ---
 
+### Tạo keystore và ký bản Android release
+
+Base đang ký bản `release` bằng debug key. Khi chuẩn bị đưa **app mới** lên Google Play, thực hiện các bước sau từ thư mục gốc dự án. Nếu app **đã phát hành**, dùng lại upload keystore đã đăng ký với Play Console và bắt đầu từ bước 3. Nếu mất khóa, hãy yêu cầu đặt lại upload key trong Play Console trước khi dùng khóa mới.
+
+**1. Kiểm tra công cụ.** Mở Terminal và chạy `keytool -help`. Nếu máy chưa nhận lệnh, chạy `flutter doctor -v`, tìm dòng `Java binary at` và dùng chương trình `keytool` trong cùng thư mục `bin` với `java`.
+
+**2. Tạo upload keystore riêng cho app.** Ví dụ sau dùng macOS/Linux. Đổi `myapp-upload.jks` thành tên riêng của app và dùng cùng tên đó ở các bước sau.
+
+```sh
+mkdir -p "$HOME/.android/keystores"
+keytool -genkeypair -v -storetype JKS -keyalg RSA -keysize 2048 \
+  -validity 10000 -alias upload \
+  -keystore "$HOME/.android/keystores/myapp-upload.jks"
+```
+
+Nhập mật khẩu keystore, xác nhận mật khẩu, điền thông tin chủ sở hữu rồi xác nhận thông tin chứng chỉ. Khi được hỏi mật khẩu cho alias `upload`, nhấn Enter để dùng cùng mật khẩu hoặc nhập mật khẩu riêng. Lưu bản sao keystore ở nơi có kiểm soát truy cập và lưu mật khẩu trong trình quản lý mật khẩu của dự án.
+
+**3. Khai báo khóa trên máy build.** Chạy `echo "$HOME/.android/keystores/myapp-upload.jks"` để lấy đường dẫn đầy đủ. Tạo file `android/key.properties` với nội dung sau và thay các giá trị mẫu. Dùng đường dẫn tuyệt đối, không dùng `~` hay `$HOME` trong file này.
+
+```properties
+storeFile=/Users/yourname/.android/keystores/myapp-upload.jks
+storePassword=MAT_KHAU_KEYSTORE
+keyAlias=upload
+keyPassword=MAT_KHAU_ALIAS
+```
+
+Chạy `chmod 600 android/key.properties` để giới hạn quyền đọc và ghi cho tài khoản hiện tại. Lệnh `git check-ignore -v android/key.properties` phải hiển thị quy tắc ignore trước khi commit. Không đưa keystore hoặc mật khẩu lên Git.
+
+**4. Cấu hình Gradle Kotlin DSL.** Mở `android/app/build.gradle.kts`. Thêm dòng sau ở đầu file, trước `plugins {`:
+
+```kotlin
+import java.util.Properties
+```
+
+Trong khối `android { ... }`, đặt đoạn sau ngay trước `buildTypes`. Cấu hình này cho phép build debug trên máy chưa có khóa. Build release sẽ cần keystore hợp lệ.
+
+```kotlin
+    signingConfigs {
+        create("release") {
+            val propertiesFile = rootProject.file("key.properties")
+            if (propertiesFile.isFile) {
+                val properties = Properties()
+                propertiesFile.inputStream().use { properties.load(it) }
+                storeFile = file(properties.getProperty("storeFile"))
+                storePassword = properties.getProperty("storePassword")
+                keyAlias = properties.getProperty("keyAlias")
+                keyPassword = properties.getProperty("keyPassword")
+            }
+        }
+    }
+```
+
+Trong `buildTypes { release { ... } }`, thay dòng `signingConfig = signingConfigs.getByName("debug")` bằng:
+
+```kotlin
+signingConfig = signingConfigs.getByName("release")
+```
+
+**5. Build Android App Bundle.**
+
+```sh
+flutter pub get
+flutter build appbundle --release
+```
+
+**6. Kiểm tra chữ ký trước khi upload.** Lệnh đầu kiểm tra chữ ký trên file AAB. Hai lệnh sau hiển thị chứng chỉ của AAB và của alias trong keystore.
+
+```sh
+AAB=build/app/outputs/bundle/release/app-release.aab
+jarsigner -verify "$AAB"
+keytool -printcert -jarfile "$AAB"
+keytool -list -v -alias upload -keystore "$HOME/.android/keystores/myapp-upload.jks"
+```
+
+Kết quả cần có `jar verified.` và hai giá trị `SHA256` trùng nhau. Với app đã bật Play App Signing, đối chiếu thêm với **Upload key certificate** ở trang **App integrity** trong Play Console. Google Play dùng chứng chỉ **App signing key** riêng để ký bản phân phối đến thiết bị.
+
 ## Tính năng có sẵn
 
 ### Ngôn ngữ (Vi / En)
