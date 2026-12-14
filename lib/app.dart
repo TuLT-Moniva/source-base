@@ -9,6 +9,7 @@ import 'common/service/connectivity/wifi.dart';
 import 'common/service/deeplinks/handle_deeplink.dart';
 import 'common/service/lang/translation_service.dart';
 import 'common/service/notification/notification_service.dart';
+import 'common/theme/app_text_styles.dart';
 import 'routes/app_pages.dart';
 import 'utils/data_global.dart';
 
@@ -85,7 +86,7 @@ class _AppState extends State<App> {
         defaultTransition: Transition.fadeIn,
         getPages: routePages,
         title: AppDataGlobal.appVerWithEnv,
-        builder: EasyLoading.init(),
+        builder: EasyLoading.init(builder: TextAppStyle.responsiveBuilder),
       ),
     );
   }
