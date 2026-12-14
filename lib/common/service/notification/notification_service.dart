@@ -7,7 +7,7 @@
 ///
 /// Cách dùng:
 /// ```dart
-/// // Gọi 1 lần trong main.dart hoặc app.dart
+/// // Gọi một lần khi khởi tạo app.
 /// await NotificationService.instance.init();
 /// ```
 library;

@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 
@@ -12,13 +12,13 @@ import 'common/theme/app_colors.dart';
 import 'common/widgets/error_main.dart';
 import 'utils/data_global.dart';
 
-void main() async {
+Future<void> bootstrap(String environment) async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   //
   ErrorWidget.builder = (details) {
     if (kDebugMode) {
-      print('❌ Error: ${details.exception}');
+      debugPrint('❌ Error: ${details.exception}');
     }
     return ErrorMainWidget('${details.exception}');
   };
@@ -27,19 +27,16 @@ void main() async {
   //   options: DefaultFirebaseOptions.currentPlatform,
   // );
   //
-  await EnvConfiguration.initConfig(environment: 'dev');
-  // await EnvConfiguration.initConfig(environment: 'prod');
-  // await EnvConfiguration.initConfig(environment: 'stag');
-  // await EnvConfiguration.initConfig(environment: 'uat');
+  await EnvConfiguration.initConfig(environment: environment);
 
   // Bật HTTP Inspector chỉ khi môi trường DEV
-  if (AppDataGlobal.environment == 'DEV') {
+  if (kDebugMode && AppDataGlobal.environment == 'DEV') {
     HttpInspector.instance.enableShakeToOpen(enable: true);
   }
 
   if (kDebugMode) {
-    print('✅ Environment: ${AppDataGlobal.environment}');
-    print('🔗 API URL: $mainURL');
+    debugPrint('✅ Environment: ${AppDataGlobal.environment}');
+    debugPrint('🔗 API URL: $mainURL');
   }
 
   await CustomLanguage.getCurrentLang();
@@ -55,7 +52,7 @@ void configLoading() {
     ..radius = 16.0
     ..lineWidth = 3.0
     ..progressColor = AppColor.colorLight
-    ..backgroundColor = Colors.transparent
+    ..backgroundColor = const Color(0x00000000)
     ..indicatorColor = AppColor.colorLight
     ..textColor = AppColor.colorLight
     ..animationStyle = EasyLoadingAnimationStyle.opacity

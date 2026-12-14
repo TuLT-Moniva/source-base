@@ -6,6 +6,24 @@
 
 Lockfile được kiểm tra với Flutter 3.47.9 (Dart 3.13.7). Dùng cùng phiên bản Flutter và chạy `flutter pub get --enforce-lockfile` để cài đúng bộ dependency đã chốt.
 
+## Chạy theo môi trường
+
+Chọn môi trường khi chạy từ terminal:
+
+```sh
+flutter run -t lib/main_dev.dart
+flutter run -t lib/main_prod.dart
+flutter build appbundle --release -t lib/main_prod.dart
+flutter run -d <ios-device-id> --flavor dev -t lib/main_dev.dart
+flutter build ipa --release --flavor prod -t lib/main_prod.dart
+```
+
+Hai lệnh `flutter run` đầu dùng cho Android. Với iOS, dùng cùng môi trường cho `--flavor` và `-t`. Cập nhật URL cho từng môi trường trong `lib/api/url.dart`.
+
+**Chạy Android trong Android Studio:** Mở thư mục gốc chứa `pubspec.yaml` với plugin Flutter đã bật. Chọn `dev` hoặc `prod` ở menu cạnh nút Run, chọn thiết bị Android rồi nhấn Run hoặc Debug. Hai cấu hình nằm trong `.run/`; khi copy base, mang theo cả thư mục này.
+
+**Chạy trực tiếp trong Xcode:** Sau khi chạy `flutter pub get` và `(cd ios && pod install)`, mở `ios/Runner.xcworkspace`. Trên thanh công cụ cạnh nút Run, chọn scheme `dev` hoặc `prod`, rồi chọn thiết bị. Nhấn **Run** (⌘R) để chạy. Khi phát hành, chọn `prod` và **Product → Archive**. Run, Test, Profile và Archive của mỗi scheme đều dùng cùng entrypoint: `lib/main_dev.dart` cho `dev`, `lib/main_prod.dart` cho `prod`.
+
 ## Tổng quan kiến trúc
 
 Luồng xử lý chính trong app:
@@ -30,7 +48,9 @@ lib/
 ├── routes/
 ├── utils/
 ├── app.dart
-└── main.dart
+├── bootstrap.dart
+├── main_dev.dart
+└── main_prod.dart
 ```
 
 ---
