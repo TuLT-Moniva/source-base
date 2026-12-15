@@ -19,6 +19,8 @@
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>
 
     <application
+        android:fullBackupContent="@xml/session_backup_rules"
+        android:dataExtractionRules="@xml/session_data_extraction_rules"
         android:label="Moniva"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

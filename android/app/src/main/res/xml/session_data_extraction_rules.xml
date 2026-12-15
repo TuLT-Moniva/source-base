@@ -1,0 +1,12 @@
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="session_tokens.xml" />
+        <exclude domain="sharedpref" path="FlutterSecureKeyStorage:session_tokens.xml" />
+        <exclude domain="sharedpref" path="FlutterSecureStorageConfiguration:session_tokens.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="session_tokens.xml" />
+        <exclude domain="sharedpref" path="FlutterSecureKeyStorage:session_tokens.xml" />
+        <exclude domain="sharedpref" path="FlutterSecureStorageConfiguration:session_tokens.xml" />
+    </device-transfer>
+</data-extraction-rules>
