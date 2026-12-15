@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../service/lang/translations/en_US.dart';
-import '../service/lang/translations/vi_VN.dart';
+import '../service/lang/translation_service.dart';
 
 class ErrorMainWidget extends StatelessWidget {
   const ErrorMainWidget({super.key, this.onReturnHome});
@@ -12,9 +11,8 @@ class ErrorMainWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final strings = Localizations.maybeLocaleOf(context)?.languageCode == 'en'
-        ? en_US
-        : vi_VN;
+    final locale = Localizations.maybeLocaleOf(context);
+    String label(String key) => TranslationService.translate(locale, key);
 
     // An error can replace a widget above the app's Directionality.
     return Directionality(
@@ -53,7 +51,7 @@ class ErrorMainWidget extends StatelessWidget {
                     Semantics(
                       header: true,
                       child: Text(
-                        strings['error.title']!,
+                        label('error.title'),
                         style: theme.textTheme.headlineSmall?.copyWith(
                           color: colors.onSurface,
                           fontWeight: FontWeight.w600,
@@ -62,9 +60,11 @@ class ErrorMainWidget extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      strings[onReturnHome == null
-                          ? 'error.restart'
-                          : 'error.recover']!,
+                      label(
+                        onReturnHome == null
+                            ? 'error.restart'
+                            : 'error.recover',
+                      ),
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: colors.onSurfaceVariant,
                         height: 1.5,
@@ -74,7 +74,7 @@ class ErrorMainWidget extends StatelessWidget {
                       const SizedBox(height: 24),
                       FilledButton(
                         onPressed: onReturnHome,
-                        child: Text(strings['error.home']!),
+                        child: Text(label('error.home')),
                       ),
                     ],
                   ],

@@ -292,11 +292,12 @@ Kết quả cần có `jar verified.` và hai giá trị `SHA256` trùng nhau. V
 
 ### Ngôn ngữ (Vi / En)
 
-- Mặc định: Tiếng Việt
-- File ngôn ngữ: `common/service/lang/translations/` → `vi_VN.dart`, `en_US.dart`
-- Sử dụng: `"example".tr` → hệ thống tự hiển thị ngôn ngữ tương ứng
-- Lấy ngôn ngữ hiện tại: `CustomLanguage.getCurrentLang()`
-- Chuyển đổi ngôn ngữ: `CustomLanguage.doChange()`
+Base mặc định dùng tiếng Việt. Khi khởi động, `await CustomLanguage.getCurrentLang()` khôi phục lựa chọn đã lưu, kể cả mã cũ như `En` và `Vi`. Giá trị không hỗ trợ sẽ dùng tiếng Việt.
+
+- Hiển thị bản dịch bằng `'example'.tr` và đọc locale hiện tại bằng `TranslationService.locale`.
+- Với danh sách lựa chọn, lấy `TranslationService.supportedLocales` và gọi `await CustomLanguage.setLocale(locale)`. Hàm báo lỗi nếu locale chưa đăng ký hoặc không lưu được lựa chọn.
+- Nút chuyển nhanh hiện có vẫn dùng `await CustomLanguage.doChange()` để chuyển lần lượt theo thứ tự đăng ký.
+- Khi cần thêm ngôn ngữ, xem [Hướng dẫn thêm ngôn ngữ mới (ví dụ tiếng Pháp)](docs/them-ngon-ngu.md).
 
 ### Kiểm tra kết nối Internet
 
