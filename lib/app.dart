@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
@@ -8,6 +10,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'common/service/connectivity/wifi.dart';
 import 'common/service/deeplinks/handle_deeplink.dart';
 import 'common/service/lang/translation_service.dart';
+import 'common/service/privacy/privacy_mode.dart';
 import 'common/service/notification/notification_service.dart';
 import 'common/theme/app_text_styles.dart';
 import 'routes/app_pages.dart';
@@ -40,13 +43,27 @@ class _AppState extends State<App> {
   }
 
   void handleInit() {
+    // Nếu dự án không dùng chế độ riêng tư, comment dòng dưới rồi chạy lại app.
+    _initPrivacyMode();
     notificationService();
     wifiCheckConnection();
     loadAppIdentity();
     handleDeepLink();
   }
 
-  // Kiểm tra trạng thái kết nối mạng khi đang dùng app
+  void _initPrivacyMode() {
+    unawaited(
+      PrivacyMode.init().catchError((Object error, StackTrace stackTrace) {
+        AppDataGlobal.log.logger.e(
+          'Không thể khởi tạo chế độ riêng tư',
+          error: error,
+          stackTrace: stackTrace,
+        );
+      }),
+    );
+  }
+
+  // Khởi tạo dịch vụ thông báo.
   void notificationService() async {
     await NotificationService.instance.init();
   }
