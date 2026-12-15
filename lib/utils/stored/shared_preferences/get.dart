@@ -9,7 +9,7 @@ class GetDataFromLocal {
     final prefs = Get.find<SharedPreferences>();
     final encryptKey = AppDataGlobal.aesHelper.encryptText(key);
     final data =
-        prefs.getString('$storageKeyPrefix$encryptKey') ??
+        prefs.get('$storageKeyPrefix$encryptKey') ??
         (prefs.getBool(legacyClearedKey) == true
             ? null
             : prefs.get(encryptKey));
@@ -19,9 +19,13 @@ class GetDataFromLocal {
     return AppDataGlobal.aesHelper.decryptText(data);
   }
 
-  static bool getBool({required String key}) {
+  static bool getBool({required String key, bool defaultValue = false}) {
     final data = getString(key: key);
-    return data == 'true';
+    if (data.isNotEmpty) return bool.tryParse(data) ?? defaultValue;
+
+    // Một số bản cũ lưu bool trực tiếp với tiền tố chung và tên khóa gốc.
+    final legacy = Get.find<SharedPreferences>().get('$storageKeyPrefix$key');
+    return legacy is bool ? legacy : defaultValue;
   }
 
   static int getInt({required String key}) {

@@ -13,7 +13,15 @@ class SetDataToLocal {
     final prefs = Get.find<SharedPreferences>();
     final encryptKey = AppDataGlobal.aesHelper.encryptText(key);
     final encrypt = AppDataGlobal.aesHelper.encryptText(data);
-    await prefs.setString('$storageKeyPrefix$encryptKey', encrypt);
+    try {
+      if (!await prefs.setString('$storageKeyPrefix$encryptKey', encrypt)) {
+        throw StateError('Không thể lưu dữ liệu cục bộ');
+      }
+    } catch (_) {
+      // SharedPreferences cập nhật bộ nhớ đệm trước khi ghi xuống đĩa.
+      await prefs.reload();
+      rethrow;
+    }
   }
 
   static Future<void> setBool({required String key, required bool data}) async {

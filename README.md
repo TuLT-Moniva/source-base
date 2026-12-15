@@ -24,6 +24,28 @@ Hai lệnh `flutter run` đầu dùng cho Android. Với iOS, dùng cùng môi t
 
 **Chạy trực tiếp trong Xcode:** Sau khi chạy `flutter pub get` và `(cd ios && pod install)`, mở `ios/Runner.xcworkspace`. Trên thanh công cụ cạnh nút Run, chọn scheme `dev` hoặc `prod`, rồi chọn thiết bị. Nhấn **Run** (⌘R) để chạy. Khi phát hành, chọn `prod` và **Product → Archive**. Run, Test, Profile và Archive của mỗi scheme đều dùng cùng entrypoint: `lib/main_dev.dart` cho `dev`, `lib/main_prod.dart` cho `prod`.
 
+## Privacy mode khi chuyển ứng dụng
+
+Privacy mode mặc định bật ở lần chạy đầu tiên và khôi phục lựa chọn đã lưu khi mở lại app. `PrivacyMode.init` được gọi một lần trong `lib/app.dart`. Trên iOS, bản xem trước trong màn hình đa nhiệm được che trắng và app hiện lại khi quay về. Trên Android, hệ thống ẩn nội dung trong màn hình đa nhiệm và chặn chụp màn hình cả khi đang dùng app. Màu bản xem trước do thiết bị quyết định.
+
+Để bỏ qua khởi tạo tự động cho cả dự án, comment dòng `_initPrivacyMode();` trong `handleInit()` ở `lib/app.dart`. Để bật lại, bỏ comment. Sau mỗi lần thay đổi, dừng hẳn app rồi chạy lại để áp dụng.
+
+Gọi `await PrivacyMode.on()` hoặc `await PrivacyMode.off()` để đổi và lưu trạng thái trên thiết bị. Đọc `PrivacyMode.isEnabled` để lấy trạng thái hiện tại sau khi khởi tạo. Trong màn hình cài đặt, dùng GetX để cập nhật switch tự động khi trạng thái thay đổi.
+
+```dart
+Obx(() => Switch(
+  value: PrivacyMode.isEnabled,
+  onChanged: (enabled) async {
+    try {
+      await PrivacyMode.setEnabled(enabled);
+    } catch (error, stackTrace) {
+      AppDataGlobal.log.logger.e('Không thể đổi chế độ riêng tư',
+          error: error, stackTrace: stackTrace);
+    }
+  },
+))
+```
+
 ## Tổng quan kiến trúc
 
 Luồng xử lý chính trong app:
@@ -94,7 +116,9 @@ common/
 │   ├── deeplinks/      (Xử lý deeplink qua app_links)
 │   ├── encrypt/        (Mã hoá AES cho log và local storage)
 │   ├── lang/           (Đa ngôn ngữ Vi/En qua GetX translations)
-│   └── logger/         (Log ra debug console)
+│   ├── logger/         (Log ra debug console)
+│   ├── notification/   (Thông báo đẩy và thông báo cục bộ)
+│   └── privacy/        (Che nội dung trên màn hình đa nhiệm)
 ├── theme/              (Màu, style chữ, gradient)
 │   ├── app_colors.dart
 │   ├── app_linear_colors.dart
