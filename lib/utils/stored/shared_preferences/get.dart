@@ -2,9 +2,15 @@ import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data_global.dart';
+import '../session_token_store.dart';
 import 'keys.dart';
 
 class GetDataFromLocal {
+  static String? get accessToken => SessionTokenStore.instance.accessToken;
+
+  static Future<String?> getRefreshToken() =>
+      SessionTokenStore.instance.readRefreshToken();
+
   static String getString({required String key}) {
     final prefs = Get.find<SharedPreferences>();
     final encryptKey = AppDataGlobal.aesHelper.encryptText(key);

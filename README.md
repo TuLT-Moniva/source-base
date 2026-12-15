@@ -143,7 +143,9 @@ routes/
 ```
 utils/
 ├── stored/
+│   ├── session_token_store.dart (Access token trong bộ nhớ, refresh token trong kho bảo mật)
 │   └── shared_preferences/
+│       ├── keys.dart   (Tiền tố lưu trữ và cờ tương thích dữ liệu cũ)
 │       ├── init.dart   (StorageService – khởi tạo SharedPreferences)
 │       ├── get.dart    (GetDataFromLocal – đọc dữ liệu đã mã hoá)
 │       └── set.dart    (SetDataToLocal – ghi dữ liệu có mã hoá)
@@ -336,3 +338,19 @@ Kết quả cần có `jar verified.` và hai giá trị `SHA256` trùng nhau. V
 - Các khóa cũ chưa có tiền tố vẫn đọc được cho tới lần gọi `clearAll()` đầu
   tiên. Lần xoá này giữ nguyên các khóa cũ không xác định được chủ sở hữu và
   ngừng đọc chúng.
+
+### Lưu phiên đăng nhập
+
+Dùng `SetDataToLocal.setString()` cho tùy chọn thông thường. Sau khi đăng nhập, chỉ truyền token cần dùng, tránh ghi toàn bộ response vào preferences.
+
+```dart
+await SetDataToLocal.saveSession(
+  accessToken: response.accessToken,
+  refreshToken: response.refreshToken,
+);
+final accessToken = GetDataFromLocal.accessToken; // null sau khi khởi động lại
+final refreshToken = await GetDataFromLocal.getRefreshToken();
+await SetDataToLocal.clearSession(); // đăng xuất, giữ nguyên tùy chọn
+```
+
+Access token chỉ sống trong bộ nhớ. Refresh token dùng Keychain trên iOS và kho mã hóa được Android Keystore bảo vệ. Khi mở lại app, nếu còn refresh token thì gọi API refresh của dự án; lưu lại cặp token sau khi thành công. Nếu API chỉ trả access token mới, truyền lại refresh token hiện tại vào `saveSession`. Bỏ qua hoặc truyền `null` sẽ xóa refresh token cũ, phù hợp với phiên không cần duy trì. Khi logout, dự án tự thu hồi phiên phía server nếu backend hỗ trợ. Hãy `await` các thao tác và xử lý lỗi đọc/ghi (ví dụ thiết bị đang khóa); chỉ coi xóa phiên thành công sau khi `clearSession()` hoàn tất. `clearAll()` chỉ dọn preferences.

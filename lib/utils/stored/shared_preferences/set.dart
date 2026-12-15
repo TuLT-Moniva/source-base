@@ -3,9 +3,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../common/constants/app_key_local.dart';
 import '../../data_global.dart';
+import '../session_token_store.dart';
 import 'keys.dart';
 
 class SetDataToLocal {
+  static Future<void> saveSession({
+    required String accessToken,
+    String? refreshToken,
+  }) => SessionTokenStore.instance.save(
+    accessToken: accessToken,
+    refreshToken: refreshToken,
+  );
+
+  static Future<void> clearSession() => SessionTokenStore.instance.clear();
+
   static Future<void> setString({
     required String key,
     required String data,
