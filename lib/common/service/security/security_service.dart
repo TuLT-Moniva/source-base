@@ -40,6 +40,11 @@ Future<void> _start() async {
           SecurityConfig.root,
           SecurityAction.onRoot,
         ),
+        onBootloader: _handler(
+          SecurityConfig.bootloader &&
+              defaultTargetPlatform == TargetPlatform.android,
+          SecurityAction.onBootloader,
+        ),
       ),
     );
     await sdk.start(config);

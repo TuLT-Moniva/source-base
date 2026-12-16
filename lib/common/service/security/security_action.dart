@@ -11,4 +11,7 @@ abstract final class SecurityAction {
 
   /// Thiết bị Android đã root hoặc iOS đã jailbreak.
   static Future<void> onRoot() async {}
+
+  /// Bootloader bị mở khóa hoặc can thiệp, chỉ trên Android.
+  static Future<void> onBootloader() async {}
 }
