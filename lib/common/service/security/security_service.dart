@@ -35,6 +35,7 @@ Future<void> _start() async {
           SecurityAction.onAppIntegrity,
         ),
         onHooks: _handler(SecurityConfig.hooks, SecurityAction.onHooks),
+        onDebug: _handler(SecurityConfig.debugger, SecurityAction.onDebugger),
       ),
     );
     await sdk.start(config);
