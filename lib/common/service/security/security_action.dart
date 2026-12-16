@@ -5,4 +5,7 @@ abstract final class SecurityAction {
 
   /// Phát hiện hooking khi ứng dụng đang chạy.
   static Future<void> onHooks() async {}
+
+  /// Debugger can thiệp vào bản PROD Release.
+  static Future<void> onDebugger() async {}
 }
