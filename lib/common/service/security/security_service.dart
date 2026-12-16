@@ -5,6 +5,8 @@ import '../../../utils/data_global.dart';
 import 'security_action.dart';
 import 'security_config.dart';
 
+export 'security_action.dart' show SecurityAction;
+
 Future<void>? _startup;
 
 /// Khởi chạy một lần cho cả vòng đời ứng dụng, chỉ ở bản PROD Release.
