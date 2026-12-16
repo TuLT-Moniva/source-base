@@ -17,8 +17,9 @@ abstract final class SecurityConfig {
   static const appIntegrity = true; // App bị chỉnh sửa hoặc ký lại.
   static const hooks = true; // Phát hiện hooking khi ứng dụng đang chạy.
   static const debugger = true; // Debugger can thiệp vào bản PROD Release.
+  static const root = true; // Thiết bị Android đã root hoặc iOS đã jailbreak.
 
-  static bool get hasEnabledChecks => appIntegrity || hooks || debugger;
+  static bool get hasEnabledChecks => appIntegrity || hooks || debugger || root;
 
   static TalsecConfig? forDevice() {
     if (watcherMail.trim().isEmpty) return null;
