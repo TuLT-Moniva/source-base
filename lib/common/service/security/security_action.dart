@@ -8,4 +8,7 @@ abstract final class SecurityAction {
 
   /// Debugger can thiệp vào bản PROD Release.
   static Future<void> onDebugger() async {}
+
+  /// Thiết bị Android đã root hoặc iOS đã jailbreak.
+  static Future<void> onRoot() async {}
 }

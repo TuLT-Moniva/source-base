@@ -36,6 +36,10 @@ Future<void> _start() async {
         ),
         onHooks: _handler(SecurityConfig.hooks, SecurityAction.onHooks),
         onDebug: _handler(SecurityConfig.debugger, SecurityAction.onDebugger),
+        onPrivilegedAccess: _handler(
+          SecurityConfig.root,
+          SecurityAction.onRoot,
+        ),
       ),
     );
     await sdk.start(config);
