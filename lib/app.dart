@@ -12,6 +12,7 @@ import 'common/service/deeplinks/handle_deeplink.dart';
 import 'common/service/lang/translation_service.dart';
 import 'common/service/privacy/privacy_mode.dart';
 import 'common/service/notification/notification_service.dart';
+import 'common/service/security/security_service.dart';
 import 'common/theme/app_text_styles.dart';
 import 'routes/app_pages.dart';
 import 'utils/data_global.dart';
@@ -43,6 +44,7 @@ class _AppState extends State<App> {
   }
 
   void handleInit() {
+    unawaited(initSecurity());
     // Nếu dự án không dùng chế độ riêng tư, comment dòng dưới rồi chạy lại app.
     _initPrivacyMode();
     notificationService();

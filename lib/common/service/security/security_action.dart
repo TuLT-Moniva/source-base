@@ -1,0 +1,5 @@
+/// Mỗi dự án tự quyết định cách phản hồi. Mặc định các hàm đều rỗng.
+abstract final class SecurityAction {
+  /// App bị chỉnh sửa hoặc chữ ký không khớp cấu hình phát hành.
+  static Future<void> onAppIntegrity() async {}
+}

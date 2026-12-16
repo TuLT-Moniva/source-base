@@ -64,6 +64,7 @@ dependencies:
 
   encrypt: ^5.0.3
   screen_protector: ^1.5.3
+  freerasp: 9.2.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
