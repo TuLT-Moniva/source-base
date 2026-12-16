@@ -2,4 +2,7 @@
 abstract final class SecurityAction {
   /// App bị chỉnh sửa hoặc chữ ký không khớp cấu hình phát hành.
   static Future<void> onAppIntegrity() async {}
+
+  /// Phát hiện hooking khi ứng dụng đang chạy.
+  static Future<void> onHooks() async {}
 }
