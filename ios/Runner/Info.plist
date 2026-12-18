@@ -46,14 +46,8 @@
 	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
-	<key>NSCameraUsageDescription</key>
-	<string>Ứng dụng cần truy cập camera để chụp ảnh</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Ứng dụng cần sử dụng FaceID/TouchID để xác thực danh tính của bạn</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>Ứng dụng cần truy cập microphone để ghi âm</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Ứng dụng cần truy cập thư viện ảnh để chọn hình</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
