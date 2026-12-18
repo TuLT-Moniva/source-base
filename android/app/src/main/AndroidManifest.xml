@@ -9,15 +9,6 @@
     <!-- Notification (Android 13+ yêu cầu quyền runtime) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 
-    <!-- Camera + Microphone -->
-    <uses-permission android:name="android.permission.CAMERA"/>
-    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
-
-    <!-- Thư viện ảnh: Android 13+ dùng READ_MEDIA_IMAGES, Android cũ dùng READ_EXTERNAL_STORAGE -->
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>
-
     <application
         android:fullBackupContent="@xml/session_backup_rules"
         android:dataExtractionRules="@xml/session_data_extraction_rules"
