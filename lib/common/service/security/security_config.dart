@@ -10,6 +10,7 @@ abstract final class SecurityConfig {
   static const androidPackage = 'com.moniva.sourceBase';
   // SHA-256 dạng Base64 của chứng chỉ ký bản phân phối (Play App Signing).
   static const androidCertificateHashes = <String>[];
+  // Lệnh đổi ID chỉ cập nhật phần tử đầu tiên (Runner), giữ nguyên ID phụ.
   static const iosBundleIds = ['com.moniva.sourceBase'];
   static const iosTeamId = 'BJLTQD36RP';
 

@@ -44,6 +44,24 @@ String updateIosTarget(String project, String target, String id) {
 
 final validId = RegExp(r'^[a-zA-Z][a-zA-Z0-9]*(\.[a-zA-Z][a-zA-Z0-9]*)+$');
 
+// ID đầu tiên là ID chính của Runner. Giữ nguyên các ID phụ và thông tin ký.
+String updateSecurityConfig(String source, String id) {
+  String replaceId(String text, String declaration) => replaceOnce(
+    text,
+    RegExp(
+      r'^([ \t]*static\s+const\s+' + declaration + r'''\s*)(['"])[\w.-]+\2''',
+      multiLine: true,
+    ),
+    (match) => '${match[1]}${match[2]}$id${match[2]}',
+  );
+
+  final android = replaceId(source, r'(?:String\s+)?androidPackage\s*=');
+  return replaceId(
+    android,
+    r'(?:List<String>\s+)?iosBundleIds\s*=\s*(?:<String>\s*)?\[',
+  );
+}
+
 void main(List<String> arguments) {
   if (arguments.length != 1 || !validId.hasMatch(arguments.single)) {
     stderr.writeln('Usage: dart tool/set_bundle_id.dart com.example.myapp');
@@ -104,6 +122,11 @@ void main(List<String> arguments) {
       },
     );
 
+    // Kiểm tra trước khi di chuyển MainActivity hoặc ghi thay đổi native.
+    final security = File('lib/common/service/security/security_config.dart');
+    final config = security.existsSync() ? security.readAsStringSync() : null;
+    final updated = config == null ? null : updateSecurityConfig(config, id);
+
     if (move) {
       destination.parent.createSync(recursive: true);
       original.renameSync(destination.path);
@@ -111,6 +134,10 @@ void main(List<String> arguments) {
     if (newKotlin != kotlin) destination.writeAsStringSync(newKotlin);
     if (newGradle != gradle) android.writeAsStringSync(newGradle);
     if (newProject != project) ios.writeAsStringSync(newProject);
+    if (updated != null) {
+      if (updated != config) security.writeAsStringSync(updated);
+      stdout.writeln('Security Android / iOS: $id');
+    }
     stdout.writeln(
       'Android / iOS Runner: $id\niOS RunnerTests: $id.RunnerTests',
     );
