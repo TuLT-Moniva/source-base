@@ -6,6 +6,26 @@
 
 Lockfile được kiểm tra với Flutter 3.47.9 (Dart 3.13.7). Dùng cùng phiên bản Flutter và chạy `flutter pub get --enforce-lockfile` để cài đúng bộ dependency đã chốt.
 
+## Kiểm tra dự án sau khi copy
+
+Chạy tại thư mục gốc sau khi cài dependency và đổi thông tin app.
+
+```sh
+dart tool/doctor.dart
+```
+
+Lệnh đối chiếu danh sách package đã cài với lockfile, hiển thị phiên bản SDK, kiểm tra ID Android/iOS, MainActivity, tên app, version, file logo, entrypoint và scheme DEV/PROD. Lệnh không sửa mã nguồn. Các module tùy chọn đã tắt được bỏ qua. Thiếu khóa ký trên máy dev chỉ tạo cảnh báo.
+
+Trước khi phát hành Android, chạy thêm lệnh sau để yêu cầu khóa hợp lệ và gọi Gradle kiểm tra chữ ký.
+
+```sh
+dart tool/doctor.dart --release
+```
+
+**Trong Android Studio**, chọn `doctor-release` ở menu cạnh nút Run rồi nhấn **Run**. Xem kết quả trong cửa sổ **Run**. Cấu hình này nằm trong nhóm **Dart Command Line App**, chạy độc lập với `dev` và `prod`, không cần thiết bị hay máy ảo. Khi copy base, mang theo thư mục `.run/`.
+
+Cần có Gradle wrapper và `android/local.properties` như hướng dẫn tạo keystore bên dưới. Chế độ này không ký hay upload ứng dụng. Với CI, mã thoát `0` nghĩa là không có lỗi, `1` là có lỗi và `64` là sai tham số. Xem các dòng `[WARN]` để biết cấu hình còn thiếu. Vẫn cần build và kiểm thử trên thiết bị trước khi phát hành.
+
 ## Chạy theo môi trường
 
 Chọn môi trường khi chạy từ terminal:
