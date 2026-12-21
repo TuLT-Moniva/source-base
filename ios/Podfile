@@ -45,5 +45,23 @@ end
 post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
+    # Khi dùng CocoaPods, chỉ biên dịch các quyền dự án khai báo trong Info.plist.
+    next unless target.name == 'permission_handler_apple'
+
+    plist = Xcodeproj::Plist.read_from_path(File.join(__dir__, 'Runner', 'Info.plist'))
+    permissions = {
+      'NSCameraUsageDescription' => 'PERMISSION_CAMERA',
+      'NSMicrophoneUsageDescription' => 'PERMISSION_MICROPHONE',
+      'NSPhotoLibraryUsageDescription' => 'PERMISSION_PHOTOS',
+      'NSLocationWhenInUseUsageDescription' => 'PERMISSION_LOCATION_WHENINUSE',
+    }
+    flags = ['PERMISSION_NOTIFICATIONS=1']
+    permissions.each do |key, macro|
+      flags << "#{macro}=1" unless plist[key].to_s.strip.empty?
+    end
+    target.build_configurations.each do |config|
+      definitions = config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= ['$(inherited)']
+      config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] = Array(definitions) | flags
+    end
   end
 end

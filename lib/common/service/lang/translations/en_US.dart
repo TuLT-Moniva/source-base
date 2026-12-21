@@ -8,4 +8,12 @@ const Map<String, String> en_US = {
   "error.recover": "Return to the home screen to continue.",
   "error.restart": "Close and reopen the app to try again.",
   "error.home": "Return to home",
+  "permission.camera": "Camera access",
+  "permission.microphone": "Microphone access",
+  "permission.photos": "Photo access",
+  "permission.location": "Location access",
+  "permission.notification": "Notifications",
+  "permission.blocked": "To use this feature, allow access in the app settings.",
+  "permission.cancel": "Not now",
+  "permission.settings": "Open settings",
 };
