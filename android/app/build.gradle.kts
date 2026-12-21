@@ -1,9 +1,56 @@
+import java.security.KeyStore
+import java.security.PrivateKey
+import java.security.cert.X509Certificate
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Chỉ kiểm tra khóa khi chạy tác vụ release. Máy dev vẫn chạy debug bình thường.
+val signingFile = rootProject.file("key.properties")
+val releaseKeys = Properties()
+val signingLoaded = runCatching {
+    signingFile.reader(Charsets.UTF_8).use { releaseKeys.load(it) }
+}.isSuccess
+val uploadKey = releaseKeys.getProperty("storeFile")?.takeIf { it.isNotBlank() }?.let { rootProject.file(it) }
+val uploadAlias = releaseKeys.getProperty("keyAlias")
+val storeSecret = releaseKeys.getProperty("storePassword")
+val keySecret = releaseKeys.getProperty("keyPassword")
+
+val verifyReleaseSigning by tasks.registering {
+    group = "verification"
+    description = "Kiểm tra upload keystore Android trước khi build release."
+    doLast {
+        check(signingLoaded) { "Thiếu hoặc không đọc được android/key.properties. Xem README.md." }
+        val missing = listOf("storeFile", "keyAlias", "storePassword", "keyPassword")
+            .filter { releaseKeys.getProperty(it).isNullOrBlank() }
+        check(missing.isEmpty()) { "Thiếu trường trong android/key.properties: ${missing.joinToString()}" }
+        val file = requireNotNull(uploadKey)
+        check(file.isFile) { "Không tìm thấy keystore. Kiểm tra storeFile trong android/key.properties." }
+        check(!file.name.equals("debug.keystore", true) &&
+            !uploadAlias.equals("androiddebugkey", true)) { "Không dùng khóa debug cho release." }
+        // Kiểm tra cả chứng chỉ để tránh dùng nhầm keystore debug đã đổi tên.
+        val cert = runCatching {
+            val store = KeyStore.getInstance(file, storeSecret.toCharArray())
+            require(store.getKey(uploadAlias, keySecret.toCharArray()) is PrivateKey)
+            store.getCertificate(uploadAlias) as X509Certificate
+        }.getOrElse {
+            throw GradleException("Không mở được khóa ký. Kiểm tra keystore, alias và mật khẩu.")
+        }
+        check(!cert.subjectX500Principal.name.contains("CN=Android Debug", ignoreCase = true)) {
+            "Không dùng chứng chỉ Android Debug cho release."
+        }
+        cert.checkValidity()
+    }
+}
+
+tasks.matching { it.name == "preReleaseBuild" || it.name == "validateSigningRelease" }
+    .configureEach { dependsOn(verifyReleaseSigning) }
+
 
 android {
     namespace = "com.moniva.sourceBase"
@@ -32,10 +79,24 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            storeFile = uploadKey
+            storePassword = storeSecret
+            keyAlias = uploadAlias
+            keyPassword = keySecret
+        }
+    }
+
     buildTypes {
         release {
-            // Release builds currently use the debug signing key.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 }

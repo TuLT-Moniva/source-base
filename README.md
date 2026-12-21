@@ -229,7 +229,7 @@ dart tool/set_app_version.dart 1.2.0+10201
 
 Lệnh cập nhật trường `version` trong `pubspec.yaml`. Ở lần build Flutter tiếp theo, Android dùng `1.2.0` cho `versionName` và `10201` cho `versionCode`. iOS dùng hai giá trị tương ứng cho `CFBundleShortVersionString` và `CFBundleVersion`. Khi phát hành bản cập nhật, chọn số build lớn hơn bản đã phát hành.
 
-`````
+```text
 version: 1.0.0+10001
          │       │
          │       └── phiên bản (100) + bản build số (01)
@@ -240,7 +240,7 @@ version: 1.0.0+10001
 
 ### Tạo keystore và ký bản Android release
 
-Base đang ký bản `release` bằng debug key. Khi chuẩn bị đưa **app mới** lên Google Play, thực hiện các bước sau từ thư mục gốc dự án. Nếu app **đã phát hành**, dùng lại upload keystore đã đăng ký với Play Console và bắt đầu từ bước 3. Nếu mất khóa, hãy yêu cầu đặt lại upload key trong Play Console trước khi dùng khóa mới.
+Bản debug chạy được khi chưa có keystore. Gradle chỉ ký bản release bằng khóa riêng khai báo trong `android/key.properties`. Thiếu khóa, sai mật khẩu hoặc dùng khóa Android Debug sẽ làm bước kiểm tra thất bại. Khi chuẩn bị đưa **app mới** lên Google Play, thực hiện các bước sau từ thư mục gốc dự án. Nếu app **đã phát hành**, dùng lại upload keystore đã đăng ký với Play Console và bắt đầu từ bước 3. Nếu mất khóa, hãy yêu cầu đặt lại upload key trong Play Console trước khi dùng khóa mới.
 
 **1. Kiểm tra công cụ.** Mở Terminal và chạy `keytool -help`. Nếu máy chưa nhận lệnh, chạy `flutter doctor -v`, tìm dòng `Java binary at` và dùng chương trình `keytool` trong cùng thư mục `bin` với `java`.
 
@@ -266,42 +266,22 @@ keyPassword=MAT_KHAU_ALIAS
 
 Chạy `chmod 600 android/key.properties` để giới hạn quyền đọc và ghi cho tài khoản hiện tại. Lệnh `git check-ignore -v android/key.properties` phải hiển thị quy tắc ignore trước khi commit. Không đưa keystore hoặc mật khẩu lên Git.
 
-**4. Cấu hình Gradle Kotlin DSL.** Mở `android/app/build.gradle.kts`. Thêm dòng sau ở đầu file, trước `plugins {`:
+**4. Kiểm tra khóa.** Gradle đã cấu hình sẵn. Chạy từ thư mục gốc sau khi Flutter đã tạo Gradle wrapper và `android/local.properties` (ví dụ sau lần chạy Android debug đầu tiên).
 
-```kotlin
-import java.util.Properties
+```sh
+(cd android && ./gradlew :app:verifyReleaseSigning)
 ```
 
-Trong khối `android { ... }`, đặt đoạn sau ngay trước `buildTypes`. Cấu hình này cho phép build debug trên máy chưa có khóa. Build release sẽ cần keystore hợp lệ.
-
-```kotlin
-    signingConfigs {
-        create("release") {
-            val propertiesFile = rootProject.file("key.properties")
-            if (propertiesFile.isFile) {
-                val properties = Properties()
-                propertiesFile.inputStream().use { properties.load(it) }
-                storeFile = file(properties.getProperty("storeFile"))
-                storePassword = properties.getProperty("storePassword")
-                keyAlias = properties.getProperty("keyAlias")
-                keyPassword = properties.getProperty("keyPassword")
-            }
-        }
-    }
-```
-
-Trong `buildTypes { release { ... } }`, thay dòng `signingConfig = signingConfigs.getByName("debug")` bằng:
-
-```kotlin
-signingConfig = signingConfigs.getByName("release")
-```
+Lệnh kiểm tra file, alias, mật khẩu, thời hạn chứng chỉ và từ chối khóa debug mặc định. Dùng Java 17 trở lên. Khi build release, Gradle tự kiểm tra lại.
 
 **5. Build Android App Bundle.**
 
 ```sh
 flutter pub get
-flutter build appbundle --release
+flutter build appbundle --release -t lib/main_prod.dart --obfuscate --split-debug-info=build/symbols
 ```
+
+Gradle bật R8 và thu gọn tài nguyên cho release. Thêm quy tắc riêng nếu cần vào `android/app/proguard-rules.pro`. Hai cờ cuối trong lệnh trên làm rối mã Dart và xuất symbol. Lưu riêng `build/symbols/` và `build/app/outputs/mapping/release/mapping.txt` theo phiên bản và số build trước khi chạy `flutter clean` hoặc build lại để có thể đọc stack trace sau này.
 
 **6. Kiểm tra chữ ký trước khi upload.** Lệnh đầu kiểm tra chữ ký trên file AAB. Hai lệnh sau hiển thị chứng chỉ của AAB và của alias trong keystore.
 
