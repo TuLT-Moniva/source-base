@@ -45,6 +45,59 @@ Mở thư mục gốc có `pubspec.yaml` với plugin Flutter đã bật. Chọn
 
 **Chạy trực tiếp trong Xcode:** Sau khi chạy `flutter pub get` và `(cd ios && pod install)`, mở `ios/Runner.xcworkspace`. Trên thanh công cụ cạnh nút Run, chọn scheme `dev` hoặc `prod`, rồi chọn thiết bị. Nhấn **Run** (⌘R) để chạy. Khi phát hành, chọn `prod` và **Product → Archive**. Run, Test, Profile và Archive của mỗi scheme đều dùng cùng entrypoint: `lib/main_dev.dart` cho `dev`, `lib/main_prod.dart` cho `prod`.
 
+## Quyền thiết bị
+
+Dùng [AppPermission](lib/common/service/permission/app_permission.dart) ngay khi người dùng chọn tính năng cần quyền. Không cần gọi hàm khởi tạo.
+
+```dart
+import 'package:sourcebase/common/service/permission/app_permission.dart';
+
+if (!await AppPermission.camera(context)) return;
+// Tiếp tục mở camera. Kiểm tra context.mounted nếu cần dùng lại context.
+```
+
+Truyền `context` để hiện hộp thoại tiếng Việt hoặc tiếng Anh khi quyền bị từ chối vĩnh viễn. Ứng dụng chỉ mở Cài đặt nếu người dùng đồng ý. Bỏ `context` để chỉ dùng lời nhắc của hệ điều hành. Sau khi mở Cài đặt, lần gọi hiện tại vẫn trả về `false`. Khi trở lại app, đọc lại `isAllowed` hoặc thử lại thao tác.
+
+```dart
+final allowed = await AppPermission.camera.isAllowed; // Chỉ kiểm tra
+final status = await AppPermission.camera.status;     // Trạng thái chi tiết
+final result = await AppPermission.photos.request(); // Xin quyền, trả về PermissionStatus
+await AppPermission.openSettings();                 // Chỉ gọi khi người dùng yêu cầu
+```
+
+Ảnh giới hạn và thông báo tạm thời được tính là có thể sử dụng trong phạm vi đã cấp. Nếu cần toàn quyền, kiểm tra `result.isGranted`. Trên Android, trạng thái từ chối vĩnh viễn có thể chỉ được xác định sau khi gọi `request()`.
+
+### Bật từng quyền khi copy base
+
+Base đã khai báo thông báo. Với các quyền khác, chỉ thêm dòng tương ứng vào `android/app/src/main/AndroidManifest.xml` trước thẻ `<application>` và khai báo khóa cùng lý do sử dụng trong `ios/Runner/Info.plist`.
+
+| Cách gọi | Android (tên sau `android.permission.`) | iOS |
+| --- | --- | --- |
+| `AppPermission.camera(context)` | `CAMERA` | `NSCameraUsageDescription` |
+| `AppPermission.microphone(context)` | `RECORD_AUDIO` | `NSMicrophoneUsageDescription` |
+| `AppPermission.photos(context)` | `READ_MEDIA_IMAGES` từ Android 13, `READ_EXTERNAL_STORAGE` với `android:maxSdkVersion="32"` cho bản cũ | `NSPhotoLibraryUsageDescription` |
+| `AppPermission.location(context)` | `ACCESS_COARSE_LOCATION`, thêm `ACCESS_FINE_LOCATION` nếu cần vị trí chính xác | `NSLocationWhenInUseUsageDescription` |
+| `AppPermission.notification(context)` | `POST_NOTIFICATIONS` | Không cần khóa mô tả |
+
+Ví dụ khi cần chụp ảnh đại diện, thêm vào Android Manifest
+
+```xml
+<uses-permission android:name="android.permission.CAMERA" />
+```
+
+Thêm vào phần `<dict>` của Info.plist
+
+```xml
+<key>NSCameraUsageDescription</key>
+<string>Cho phép chụp ảnh để cập nhật ảnh đại diện.</string>
+```
+
+Build lại sau khi đổi cấu hình native. Swift Package Manager đọc quyền từ Info.plist. Nếu Xcode vẫn dùng cấu hình cũ, xem [hướng dẫn làm mới cấu hình iOS](https://pub.dev/packages/permission_handler_apple). Nếu dùng CocoaPods, chạy `(cd ios && pod install)` để cập nhật các macro trong Podfile.
+
+Khi chỉ cần chọn một vài ảnh, ưu tiên trình chọn ảnh của hệ điều hành để tránh yêu cầu đọc cả thư viện. Quyền vị trí chỉ áp dụng trong khi dùng ứng dụng, trạng thái GPS cần được kiểm tra riêng.
+
+Khi Firebase đã khởi tạo, `NotificationService.instance.init()` mặc định xin quyền thông báo. Để hỏi sau, đổi thành `NotificationService.instance.init(requestPermission: false)` trong `lib/app.dart` rồi gọi `AppPermission.notification(context)` khi người dùng bật thông báo.
+
 ## Privacy mode khi chuyển ứng dụng
 
 Privacy mode mặc định bật ở lần chạy đầu tiên và khôi phục lựa chọn đã lưu khi mở lại app. `PrivacyMode.init` được gọi một lần trong `lib/app.dart`. Trên iOS, bản xem trước trong màn hình đa nhiệm được che trắng và app hiện lại khi quay về. Trên Android, hệ thống ẩn nội dung trong màn hình đa nhiệm và chặn chụp màn hình cả khi đang dùng app. Màu bản xem trước do thiết bị quyết định.
@@ -139,6 +192,7 @@ common/
 │   ├── lang/           (Đa ngôn ngữ Vi/En qua GetX translations)
 │   ├── logger/         (Log ra debug console)
 │   ├── notification/   (Thông báo đẩy và thông báo cục bộ)
+│   ├── permission/     (Kiểm tra và xin quyền thiết bị)
 │   └── privacy/        (Che nội dung trên màn hình đa nhiệm)
 ├── theme/              (Màu, style chữ, gradient)
 │   ├── app_colors.dart

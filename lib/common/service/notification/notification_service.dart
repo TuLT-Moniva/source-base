@@ -20,6 +20,8 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import '../permission/app_permission.dart';
+
 /// Handler chạy ở background isolate (phải là top-level function).
 /// Firebase gọi hàm này khi nhận notification trong trạng thái background/terminated.
 @pragma('vm:entry-point')
@@ -50,12 +52,18 @@ class NotificationService {
   // ---------------------------------------------------------------------------
 
   /// Khởi tạo notification service khi Firebase app mặc định đã sẵn sàng.
-  Future<void> init() async {
+  /// Truyền requestPermission: false nếu muốn hỏi khi người dùng bật thông báo.
+  Future<void> init({bool requestPermission = true}) async {
     if (_initialized) return;
     if (!Firebase.apps.any((app) => app.name == defaultFirebaseAppName)) return;
 
-    // Xin quyền notification
-    await _requestPermission();
+    // Chỉ xin quyền một lần qua service chung, không hỏi lại ở plugin local.
+    if (requestPermission) await AppPermission.notification();
+    await _messaging.setForegroundNotificationPresentationOptions(
+      alert: true,
+      badge: true,
+      sound: true,
+    );
 
     // Đăng ký background handler
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
@@ -77,25 +85,6 @@ class NotificationService {
   }
 
   // ---------------------------------------------------------------------------
-  // Xin quyền
-  // ---------------------------------------------------------------------------
-
-  Future<void> _requestPermission() async {
-    await _messaging.requestPermission(
-      alert: true,
-      badge: true,
-      sound: true,
-    );
-
-    // iOS: cho phép hiển thị notification khi app đang mở
-    await _messaging.setForegroundNotificationPresentationOptions(
-      alert: true,
-      badge: true,
-      sound: true,
-    );
-  }
-
-  // ---------------------------------------------------------------------------
   // Setup Local Notifications
   // ---------------------------------------------------------------------------
 
@@ -105,9 +94,9 @@ class NotificationService {
     );
 
     const iosSettings = DarwinInitializationSettings(
-      requestAlertPermission: true,
-      requestBadgePermission: true,
-      requestSoundPermission: true,
+      requestAlertPermission: false,
+      requestBadgePermission: false,
+      requestSoundPermission: false,
     );
 
     await _localNotifications.initialize(
