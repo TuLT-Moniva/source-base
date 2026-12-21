@@ -22,6 +22,8 @@ Trước khi phát hành Android, chạy thêm lệnh sau để yêu cầu khóa
 dart tool/doctor.dart --release
 ```
 
+**Trong Android Studio**, chọn `doctor-release` ở menu cạnh nút Run rồi nhấn **Run**. Xem kết quả trong cửa sổ **Run**. Cấu hình này nằm trong nhóm **Dart Command Line App**, chạy độc lập với `dev` và `prod`, không cần thiết bị hay máy ảo. Khi copy base, mang theo thư mục `.run/`.
+
 Cần có Gradle wrapper và `android/local.properties` như hướng dẫn tạo keystore bên dưới. Chế độ này không ký hay upload ứng dụng. Với CI, mã thoát `0` nghĩa là không có lỗi, `1` là có lỗi và `64` là sai tham số. Xem các dòng `[WARN]` để biết cấu hình còn thiếu. Vẫn cần build và kiểm thử trên thiết bị trước khi phát hành.
 
 ## Chạy theo môi trường
