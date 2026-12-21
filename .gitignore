@@ -12,6 +12,12 @@
 *.symbols
 *.map.json
 
+# Android release signing
+*.jks
+*.keystore
+*.p12
+*.pfx
+
 # Local editor and OS files
 .DS_Store
 .idea/
