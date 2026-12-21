@@ -31,16 +31,17 @@ Cần có Gradle wrapper và `android/local.properties` như hướng dẫn tạ
 Chọn môi trường khi chạy từ terminal:
 
 ```sh
-flutter run -t lib/main_dev.dart
-flutter run -t lib/main_prod.dart
-flutter build appbundle --release -t lib/main_prod.dart
-flutter run -d <ios-device-id> --flavor dev -t lib/main_dev.dart
+flutter run --flavor dev -t lib/main_dev.dart
+flutter run --flavor prod -t lib/main_prod.dart
+flutter build appbundle --release --flavor prod -t lib/main_prod.dart
 flutter build ipa --release --flavor prod -t lib/main_prod.dart
 ```
 
-Hai lệnh `flutter run` đầu dùng cho Android. Với iOS, dùng cùng môi trường cho `--flavor` và `-t`. Cập nhật URL cho từng môi trường trong `lib/api/url.dart`.
+Dùng cùng môi trường cho `--flavor` và `-t` trên cả Android và iOS. Cập nhật URL cho từng môi trường trong `lib/api/url.dart`.
 
-**Chạy Android trong Android Studio:** Mở thư mục gốc chứa `pubspec.yaml` với plugin Flutter đã bật. Chọn `dev` hoặc `prod` ở menu cạnh nút Run, chọn thiết bị Android rồi nhấn Run hoặc Debug. Hai cấu hình nằm trong `.run/`; khi copy base, mang theo cả thư mục này.
+**Chạy trong Android Studio**
+
+Mở thư mục gốc có `pubspec.yaml` với plugin Flutter đã bật. Chọn `dev` hoặc `prod` trong nhóm Flutter, chọn thiết bị Android hoặc iOS và nhấn Run hoặc Debug. Cả hai cấu hình tự chọn flavor và entrypoint tương ứng. Hai môi trường dùng chung ID ứng dụng, nên khi chuyển môi trường trên cùng một thiết bị, bản mới sẽ thay thế bản cũ.
 
 **Chạy trực tiếp trong Xcode:** Sau khi chạy `flutter pub get` và `(cd ios && pod install)`, mở `ios/Runner.xcworkspace`. Trên thanh công cụ cạnh nút Run, chọn scheme `dev` hoặc `prod`, rồi chọn thiết bị. Nhấn **Run** (⌘R) để chạy. Khi phát hành, chọn `prod` và **Product → Archive**. Run, Test, Profile và Archive của mỗi scheme đều dùng cùng entrypoint: `lib/main_dev.dart` cho `dev`, `lib/main_prod.dart` cho `prod`.
 
@@ -298,15 +299,15 @@ Lệnh kiểm tra file, alias, mật khẩu, thời hạn chứng chỉ và từ
 
 ```sh
 flutter pub get
-flutter build appbundle --release -t lib/main_prod.dart --obfuscate --split-debug-info=build/symbols
+flutter build appbundle --release --flavor prod -t lib/main_prod.dart --obfuscate --split-debug-info=build/symbols
 ```
 
-Gradle bật R8 và thu gọn tài nguyên cho release. Thêm quy tắc riêng nếu cần vào `android/app/proguard-rules.pro`. Hai cờ cuối trong lệnh trên làm rối mã Dart và xuất symbol. Lưu riêng `build/symbols/` và `build/app/outputs/mapping/release/mapping.txt` theo phiên bản và số build trước khi chạy `flutter clean` hoặc build lại để có thể đọc stack trace sau này.
+Gradle bật R8 và thu gọn tài nguyên cho release. Thêm quy tắc riêng nếu cần vào `android/app/proguard-rules.pro`. Hai cờ cuối trong lệnh trên làm rối mã Dart và xuất symbol. Lưu riêng `build/symbols/` và `build/app/outputs/mapping/prodRelease/mapping.txt` theo phiên bản và số build trước khi chạy `flutter clean` hoặc build lại để có thể đọc stack trace sau này.
 
 **6. Kiểm tra chữ ký trước khi upload.** Lệnh đầu kiểm tra chữ ký trên file AAB. Hai lệnh sau hiển thị chứng chỉ của AAB và của alias trong keystore.
 
 ```sh
-AAB=build/app/outputs/bundle/release/app-release.aab
+AAB=build/app/outputs/bundle/prodRelease/app-prod-release.aab
 jarsigner -verify "$AAB"
 keytool -printcert -jarfile "$AAB"
 keytool -list -v -alias upload -keystore "$HOME/.android/keystores/myapp-upload.jks"

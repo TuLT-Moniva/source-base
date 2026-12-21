@@ -48,9 +48,11 @@ val verifyReleaseSigning by tasks.registering {
     }
 }
 
-tasks.matching { it.name == "preReleaseBuild" || it.name == "validateSigningRelease" }
-    .configureEach { dependsOn(verifyReleaseSigning) }
-
+// Áp dụng cho cả devRelease và prodRelease, kể cả khi chưa có keystore.
+tasks.matching {
+    (it.name.startsWith("pre") && it.name.endsWith("ReleaseBuild")) ||
+        (it.name.startsWith("validateSigning") && it.name.endsWith("Release"))
+}.configureEach { dependsOn(verifyReleaseSigning) }
 
 android {
     namespace = "com.moniva.sourceBase"
@@ -77,6 +79,13 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+    }
+
+    // Dùng cùng tên với scheme Xcode, giữ nguyên applicationId của dự án.
+    flavorDimensions += "environment"
+    productFlavors {
+        create("dev") { dimension = "environment" }
+        create("prod") { dimension = "environment" }
     }
 
     signingConfigs {
