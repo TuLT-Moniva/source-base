@@ -8,6 +8,8 @@ import 'package:get/get.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../widgets/common_ui_state.dart';
+import '../lang/translation_service.dart';
 import 'http_log_data.dart';
 
 // =============================================================================
@@ -538,8 +540,7 @@ class HttpInspector extends GetxController {
   final RxString _statusFilter = 'ALL'.obs;
   final RxString _methodFilter = 'ALL'.obs;
 
-  List<HttpCall> get calls =>
-      _filteredCalls.isEmpty ? _calls : _filteredCalls;
+  List<HttpCall> get calls => _filteredCalls;
   List<HttpCall> get allCalls => _calls;
   String get searchQuery => _searchQuery.value;
   String get statusFilter => _statusFilter.value;
@@ -592,12 +593,14 @@ class HttpInspector extends GetxController {
     if (!kDebugMode) return;
     _pending[response.requestOptions]?.updateResponseInfo(response);
     _pending[response.requestOptions] = null;
+    _applyFilters();
   }
 
   void logError(dio.DioException error) {
     if (!kDebugMode) return;
     _pending[error.requestOptions]?.updateErrorInfo(error);
     _pending[error.requestOptions] = null;
+    _applyFilters();
   }
 
   /// Mở màn hình inspector.
@@ -699,6 +702,9 @@ class HttpInspectorScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final locale = Localizations.maybeLocaleOf(context);
+    String label(String key) => TranslationService.translate(locale, key);
+
     return Scaffold(
       appBar: _buildAppBar(context),
       body: Container(
@@ -711,8 +717,18 @@ class HttpInspectorScreen extends StatelessWidget {
           ),
         ),
         child: Obx(() {
-          if (inspector.calls.isEmpty) return _buildEmptyState();
-          return _buildCallList();
+          final calls = inspector.calls;
+          final hasLogs = inspector.allCalls.isNotEmpty;
+          return CommonUiState(
+            state: calls.isEmpty ? UiState.empty : UiState.success,
+            emptyTitle: label(
+              hasLogs ? 'inspector.noMatches' : 'inspector.empty',
+            ),
+            emptyMessage: label(
+              hasLogs ? 'inspector.filterHint' : 'inspector.emptyHint',
+            ),
+            builder: (_) => _buildCallList(calls),
+          );
         }),
       ),
     );
@@ -815,38 +831,11 @@ class HttpInspectorScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildEmptyState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: Colors.grey.withOpacity(0.1),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(Icons.http, size: 64, color: Colors.grey),
-          ),
-          const SizedBox(height: 16),
-          const Text('Chưa có HTTP call nào',
-              style: TextStyle(
-                  color: Colors.grey,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w500)),
-          const SizedBox(height: 8),
-          const Text('Gọi API để xem log tại đây',
-              style: TextStyle(color: Colors.grey, fontSize: 14)),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCallList() {
+  Widget _buildCallList(List<HttpCall> calls) {
     return ListView.builder(
       padding: const EdgeInsets.all(8),
-      itemCount: inspector.calls.length,
-      itemBuilder: (_, index) => _buildCallItem(inspector.calls[index]),
+      itemCount: calls.length,
+      itemBuilder: (_, index) => _buildCallItem(calls[index]),
     );
   }
 
@@ -873,13 +862,16 @@ class HttpInspectorScreen extends StatelessWidget {
                   color: call.statusColor.withOpacity(0.6), width: 3),
             ),
           ),
-          child: ListTile(
-            contentPadding: const EdgeInsets.all(16),
-            leading: _buildMethodBadge(call),
-            title: _buildCallTitle(call),
-            subtitle: _buildCallSubtitle(call),
-            trailing: _buildCallMenu(call),
-            onTap: () => Get.to(() => HttpCallDetailScreen(call: call)),
+          child: Material(
+            type: MaterialType.transparency,
+            child: ListTile(
+              contentPadding: const EdgeInsets.all(16),
+              leading: _buildMethodBadge(call),
+              title: _buildCallTitle(call),
+              subtitle: _buildCallSubtitle(call),
+              trailing: _buildCallMenu(call),
+              onTap: () => Get.to(() => HttpCallDetailScreen(call: call)),
+            ),
           ),
         ),
       ),
