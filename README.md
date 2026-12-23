@@ -98,6 +98,34 @@ Khi chỉ cần chọn một vài ảnh, ưu tiên trình chọn ảnh của h�
 
 Khi Firebase đã khởi tạo, `NotificationService.instance.init()` mặc định xin quyền thông báo. Để hỏi sau, đổi thành `NotificationService.instance.init(requestPermission: false)` trong `lib/app.dart` rồi gọi `AppPermission.notification(context)` khi người dùng bật thông báo.
 
+## Trạng thái tải dữ liệu
+
+Dùng [CommonUiState](lib/common/widgets/common_ui_state.dart) trong phần nội dung của màn hình. Controller chọn một trong năm trạng thái `loading`, `success`, `empty`, `error`, `offline`. Widget chỉ gọi `builder` ở trạng thái `success`.
+
+Ví dụ với GetX, `controller.state` là `UiState.loading.obs` và `controller.items` là `RxList<String>`.
+
+```dart
+import 'package:sourcebase/common/widgets/common_ui_state.dart';
+
+Obx(() {
+  final items = controller.items.toList();
+  return CommonUiState(
+    state: controller.state.value,
+    onRetry: controller.load,
+    builder: (_) => ListView.builder(
+      itemCount: items.length,
+      itemBuilder: (_, index) => ListTile(title: Text(items[index])),
+    ),
+  );
+})
+```
+
+- Trong `load`, chuyển sang `loading` trước khi gọi API. Khi nhận kết quả, cập nhật danh sách rồi chọn `empty` hoặc `success`. Đọc dữ liệu phản ứng ngay trong `Obx` để danh sách cập nhật cả khi trạng thái giữ nguyên.
+- Với `error` hoặc `offline`, nút thử lại chỉ hiện khi có `onRetry`. Controller quyết định khi nào gọi lại. Widget không tự kiểm tra mạng hoặc gửi request.
+- Nhãn mặc định hỗ trợ tiếng Việt và tiếng Anh. Có thể truyền `emptyTitle`, `emptyMessage` và `errorMessage` đã dịch theo ngữ cảnh. Tránh hiển thị nội dung exception hoặc phản hồi thô từ server.
+
+Xem [HTTP Inspector](lib/common/service/logger/http_inspector.dart) để biết cách phân biệt danh sách trống và bộ lọc không có kết quả.
+
 ## Privacy mode khi chuyển ứng dụng
 
 Privacy mode mặc định bật ở lần chạy đầu tiên và khôi phục lựa chọn đã lưu khi mở lại app. `PrivacyMode.init` được gọi một lần trong `lib/app.dart`. Trên iOS, bản xem trước trong màn hình đa nhiệm được che trắng và app hiện lại khi quay về. Trên Android, hệ thống ẩn nội dung trong màn hình đa nhiệm và chặn chụp màn hình cả khi đang dùng app. Màu bản xem trước do thiết bị quyết định.
@@ -200,6 +228,7 @@ common/
 │   └── app_text_styles.dart
 └── widgets/            (Widget dùng chung)
     ├── button/         (CustomButton)
+    ├── common_ui_state.dart (Trạng thái tải dữ liệu và thử lại)
     ├── popup/          (CustomPopup – có 3 mức ưu tiên, chống trùng lặp)
     ├── text/           (CustomText)
     └── error_main.dart (Màn hình lỗi ngoài ý muốn -> ErrorWidget.builder)
