@@ -45,6 +45,16 @@ Mở thư mục gốc có `pubspec.yaml` với plugin Flutter đã bật. Chọn
 
 **Chạy trực tiếp trong Xcode:** Sau khi chạy `flutter pub get` và `(cd ios && pod install)`, mở `ios/Runner.xcworkspace`. Trên thanh công cụ cạnh nút Run, chọn scheme `dev` hoặc `prod`, rồi chọn thiết bị. Nhấn **Run** (⌘R) để chạy. Khi phát hành, chọn `prod` và **Product → Archive**. Run, Test, Profile và Archive của mỗi scheme đều dùng cùng entrypoint: `lib/main_dev.dart` cho `dev`, `lib/main_prod.dart` cho `prod`.
 
+## Xử lý lỗi toàn ứng dụng
+
+Cả DEV và PROD khởi động qua [bootstrap](lib/bootstrap.dart). [GlobalExceptionHandler](lib/common/service/error/global_exception_handler.dart) giữ việc tạo Flutter binding và gọi `runApp` trong cùng một zone. Khi thêm bước khởi tạo, đặt trong `_startApp` và `await` trước `runApp` nếu ứng dụng cần bước đó để hoạt động.
+
+- Nếu khởi tạo thất bại, ứng dụng hiện hướng dẫn đóng và mở lại.
+- Lỗi Flutter đi qua `FlutterError.onError`. Với lỗi dựng widget, `ErrorWidget.builder` hiển thị giao diện dự phòng.
+- Lỗi chưa xử lý trong zone của ứng dụng và trên isolate chính đi qua `runZonedGuarded` và `PlatformDispatcher.instance.onError`. Các lỗi này không khởi động lại giao diện.
+
+Bản debug dùng chẩn đoán của Flutter. Với profile và release, bộ xử lý mặc định chỉ in nguồn và kiểu lỗi, bỏ qua lỗi có cờ `silent`. Không gửi dữ liệu ra ngoài. Nếu cần tích hợp dịch vụ báo lỗi, truyền hàm đồng bộ `report` vào `GlobalExceptionHandler.run` và lọc thông tin nhạy cảm trước khi gửi. Các isolate riêng và lỗi native cần cơ chế thu thập riêng.
+
 ## Quyền thiết bị
 
 Dùng [AppPermission](lib/common/service/permission/app_permission.dart) ngay khi người dùng chọn tính năng cần quyền. Không cần gọi hàm khởi tạo.

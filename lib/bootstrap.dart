@@ -7,6 +7,7 @@ import 'package:get/get.dart';
 import 'app.dart';
 import 'api/url.dart';
 import 'common/service/config/config_environment.dart';
+import 'common/service/error/global_exception_handler.dart';
 import 'common/service/lang/translation_service.dart';
 import 'common/service/logger/http_inspector.dart';
 import 'common/theme/app_colors.dart';
@@ -14,14 +15,15 @@ import 'common/widgets/error_main.dart';
 import 'routes/app_pages.dart';
 import 'utils/data_global.dart';
 
-Future<void> bootstrap(String environment) async {
+Future<void> bootstrap(String environment) => GlobalExceptionHandler.run(
+  () => _startApp(environment),
+  onStartupFailure: () => runApp(const ErrorMainWidget()),
+);
+
+Future<void> _startApp(String environment) async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  //
-  ErrorWidget.builder = (details) {
-    if (kDebugMode) {
-      debugPrint('❌ Error: ${details.exception}');
-    }
+  ErrorWidget.builder = (_) {
     return ErrorMainWidget(
       onReturnHome: Get.key.currentState == null
           ? null
