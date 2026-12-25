@@ -1,10 +1,9 @@
 import 'dart:async';
 
 import 'package:app_links/app_links.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import 'common/service/connectivity/wifi.dart';
@@ -19,6 +18,18 @@ import 'utils/data_global.dart';
 
 class App extends StatefulWidget {
   const App({super.key});
+
+  // GetMaterialApp vẫn tạo Theme và ScaffoldMessenger của Flutter SDK.
+  // Cấp các widget tương ứng của material_ui cho mọi route, kể cả popup.
+  static final builder = EasyLoading.init(
+    builder: (context, child) => TextAppStyle.responsiveBuilder(
+      context,
+      Theme(
+        data: ThemeData(brightness: context.theme.brightness),
+        child: ScaffoldMessenger(child: SecurityAction.accessGate(child)),
+      ),
+    ),
+  );
 
   @override
   State<App> createState() => _AppState();
@@ -99,18 +110,13 @@ class _AppState extends State<App> {
         locale: TranslationService.locale,
         fallbackLocale: TranslationService.fallbackLocaleVi,
         supportedLocales: TranslationService.supportedLocales,
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        localizationsDelegates: TranslationService.delegates,
         translations: TranslationService(),
         initialRoute: Routes.splash,
         defaultTransition: Transition.fadeIn,
         getPages: routePages,
         title: AppDataGlobal.appVerWithEnv,
-        builder: EasyLoading.init(
-          builder: (context, child) => TextAppStyle.responsiveBuilder(
-            context,
-            SecurityAction.accessGate(child),
-          ),
-        ),
+        builder: App.builder,
       ),
     );
   }

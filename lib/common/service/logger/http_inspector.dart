@@ -2,9 +2,9 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart' as dio;
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -283,9 +283,9 @@ class _InspectorUtils {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: color.withOpacity(0.1),
+                color: color.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: color.withOpacity(0.3)),
+                border: Border.all(color: color.withValues(alpha: 0.3)),
               ),
               child: Icon(icon, color: color, size: 20),
             ),
@@ -744,7 +744,7 @@ class HttpInspectorScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
+              color: Colors.white.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(8),
             ),
             child: const Icon(Icons.bug_report, color: Colors.white, size: 20),
@@ -762,7 +762,7 @@ class HttpInspectorScreen extends StatelessWidget {
             margin: const EdgeInsets.only(right: 8),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
+              color: Colors.white.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(16),
             ),
             child: Text(
@@ -774,7 +774,7 @@ class HttpInspectorScreen extends StatelessWidget {
         ),
         IconButton(
           icon: const Icon(Icons.search),
-          onPressed: () => _showSearchAndFilter(context),
+          onPressed: () => Get.bottomSheet(_buildFilterSheet()),
         ),
         IconButton(
           icon: const Icon(Icons.share),
@@ -784,7 +784,7 @@ class HttpInspectorScreen extends StatelessWidget {
           icon: Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
+              color: Colors.white.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(8),
             ),
             child: const Icon(Icons.more_horiz, color: Colors.white, size: 20),
@@ -847,7 +847,7 @@ class HttpInspectorScreen extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: Colors.black.withValues(alpha: 0.05),
               blurRadius: 12,
               offset: const Offset(0, 4)),
         ],
@@ -859,7 +859,7 @@ class HttpInspectorScreen extends StatelessWidget {
           decoration: BoxDecoration(
             border: Border(
               left: BorderSide(
-                  color: call.statusColor.withOpacity(0.6), width: 3),
+                  color: call.statusColor.withValues(alpha: 0.6), width: 3),
             ),
           ),
           child: Material(
@@ -883,10 +883,12 @@ class HttpInspectorScreen extends StatelessWidget {
       width: 64,
       height: 64,
       decoration: BoxDecoration(
-        color: call.statusColor.withOpacity(0.1),
+        color: call.statusColor.withValues(alpha: 0.1),
         shape: BoxShape.circle,
-        border:
-            Border.all(color: call.statusColor.withOpacity(0.3), width: 1.5),
+        border: Border.all(
+          color: call.statusColor.withValues(alpha: 0.3),
+          width: 1.5,
+        ),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -917,7 +919,7 @@ class HttpInspectorScreen extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
-            color: call.statusColor.withOpacity(0.8),
+            color: call.statusColor.withValues(alpha: 0.8),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Text(
@@ -979,10 +981,12 @@ class HttpInspectorScreen extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.1),
+                  color: color.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
-                  border:
-                      Border.all(color: color.withOpacity(0.3), width: 0.5),
+                  border: Border.all(
+                    color: color.withValues(alpha: 0.3),
+                    width: 0.5,
+                  ),
                 ),
                 child: Text(tag,
                     style: TextStyle(
@@ -1048,17 +1052,13 @@ class HttpInspectorScreen extends StatelessWidget {
 
   // --- Dialog ---
 
-  void _showSearchAndFilter(BuildContext context) {
-    Get.bottomSheet(
-      Container(
-        height: 400,
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(20),
-            topRight: Radius.circular(20),
-          ),
-        ),
+  Widget _buildFilterSheet() {
+    return SizedBox(
+      height: 400,
+      // Các ô nhập cần Material của material_ui bên trong bottom sheet của GetX.
+      child: Material(
+        color: Colors.white,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         child: Column(
           children: [
             Container(
@@ -1176,7 +1176,7 @@ class HttpInspectorScreen extends StatelessWidget {
         const SizedBox(height: 8),
         Obx(
           () => DropdownButtonFormField<String>(
-            value: valueGetter(),
+            initialValue: valueGetter(),
             decoration: InputDecoration(
               border:
                   OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
@@ -1315,7 +1315,7 @@ class HttpCallDetailScreen extends StatelessWidget {
             icon: Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.2),
+                color: Colors.white.withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: const Icon(Icons.more_horiz,
@@ -1402,7 +1402,7 @@ class HttpCallDetailScreen extends StatelessWidget {
         color: call.statusColor,
         boxShadow: [
           BoxShadow(
-              color: Colors.black.withOpacity(0.1),
+              color: Colors.black.withValues(alpha: 0.1),
               blurRadius: 4,
               offset: const Offset(0, 2)),
         ],
@@ -1449,7 +1449,7 @@ class HttpCallDetailScreen extends StatelessWidget {
         color: Colors.white,
         boxShadow: [
           BoxShadow(
-              color: Colors.black.withOpacity(0.1),
+              color: Colors.black.withValues(alpha: 0.1),
               blurRadius: 4,
               offset: const Offset(0, 2)),
         ],
@@ -1557,7 +1557,7 @@ class HttpCallDetailScreen extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(
                       horizontal: 16, vertical: 12),
                   decoration: BoxDecoration(
-                    color: color.withOpacity(0.1),
+                    color: color.withValues(alpha: 0.1),
                     borderRadius: const BorderRadius.only(
                       topLeft: Radius.circular(11),
                       topRight: Radius.circular(11),
@@ -1595,9 +1595,9 @@ class HttpCallDetailScreen extends StatelessWidget {
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: color.withOpacity(0.05),
+                      color: color.withValues(alpha: 0.05),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: color.withOpacity(0.2)),
+                      border: Border.all(color: color.withValues(alpha: 0.2)),
                     ),
                     child: SelectableText(
                       formatted,

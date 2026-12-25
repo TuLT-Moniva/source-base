@@ -15,6 +15,7 @@ dependencies:
 
   flutter_localizations:
     sdk: flutter
+  material_ui: ^1.14.0
 
   # Các thư viện setup cơ bản
   get: ^4.7.3

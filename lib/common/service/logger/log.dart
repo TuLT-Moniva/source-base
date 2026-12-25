@@ -3,7 +3,6 @@
 library;
 
 import 'package:flutter/foundation.dart';
-import 'package:get/get.dart';
 import 'package:logger/logger.dart';
 
 class LogCustoms {
@@ -17,9 +16,6 @@ class LogCustoms {
   late Logger logger = _createLogger();
 
   bool _initialized = false;
-
-  /// Lấy route hiện tại từ GetX, mặc định "/" nếu chưa có route.
-  String get _route => Get.currentRoute.isNotEmpty ? Get.currentRoute : '/';
 
   /// Khởi tạo logger.
   Future<void> initLog() async {

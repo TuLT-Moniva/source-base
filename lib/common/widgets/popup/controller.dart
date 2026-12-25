@@ -27,6 +27,13 @@ class GlobalPopupController {
     bool barrierDismissible = false,
     Color? colorOverlay,
   }) {
+    // Ưu tiên overlay ngoài cùng của EasyLoading. Get.context có thể là
+    // chính Navigator nên cần dùng overlay của nó khi không có lớp bọc.
+    final overlay =
+        Overlay.maybeOf(context, rootOverlay: true) ??
+        Navigator.maybeOf(context, rootNavigator: true)?.overlay;
+    if (overlay == null) return false;
+
     // Nếu đang có popup
     if (_isShowing) {
       // Popup mới ưu tiên thấp hơn → bỏ qua
@@ -36,11 +43,6 @@ class GlobalPopupController {
       // Popup mới >= → đóng popup cũ
       _removeInternal();
     }
-
-    final overlay = Overlay.of(
-      Navigator.of(context, rootNavigator: true).context,
-    );
-    if (overlay == null) return false;
 
     _currentPriority = priority;
     _isShowing = true;

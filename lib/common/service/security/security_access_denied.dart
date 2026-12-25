@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Dùng chung cho mọi cảnh báo, không tiết lộ chi tiết kiểm tra bảo mật.
 class SecurityAccessDenied extends StatelessWidget {

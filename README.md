@@ -4,7 +4,9 @@
 
 ## Khởi tạo từ bản sao Git
 
-Lockfile được kiểm tra với Flutter 3.47.9 (Dart 3.13.7). Dùng cùng phiên bản Flutter và chạy `flutter pub get --enforce-lockfile` để cài đúng bộ dependency đã chốt.
+Để chạy `flutter analyze` và `flutter test` với đúng `pubspec.lock`, dùng Flutter 3.50.2 (Dart 3.14.2) và chạy `flutter pub get --enforce-lockfile`.
+
+Khi build Android với Gradle 8.14 của dự án, dùng Flutter 3.47.9 (Dart 3.13.7). Chạy `flutter pub get` vì Flutter 3.47.x yêu cầu phiên bản `test_api` khác và sẽ cập nhật lockfile trên máy.
 
 ## Kiểm tra dự án sau khi copy
 
