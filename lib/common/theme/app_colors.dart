@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'dart:ui';
 
 class AppColor {
   static Color colorLight = const Color(0xffFFFFFF);

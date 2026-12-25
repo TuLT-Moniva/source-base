@@ -3,12 +3,13 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart' show Permission;
 
+import '../lib/common/service/lang/translation_service.dart';
 import '../lib/common/service/permission/app_permission.dart';
 
 void main() {
@@ -166,11 +167,14 @@ void main() {
     ) async {
       debugDefaultTargetPlatformOverride = null;
       current = PermissionStatus.permanentlyDenied;
+      addTearDown(() => Get.reset());
       await tester.pumpWidget(
-        MaterialApp(
-          locale: Locale(vi ? 'vi' : 'en'),
-          localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          supportedLocales: const [Locale('vi'), Locale('en')],
+        GetMaterialApp(
+          locale: vi
+              ? TranslationService.fallbackLocaleVi
+              : TranslationService.fallbackLocaleEn,
+          localizationsDelegates: TranslationService.delegates,
+          supportedLocales: TranslationService.supportedLocales,
           home: const Scaffold(body: Text('test')),
         ),
       );

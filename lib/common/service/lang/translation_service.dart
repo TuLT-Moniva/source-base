@@ -1,5 +1,6 @@
-import 'dart:ui';
+import 'package:flutter_localizations/flutter_localizations.dart' as legacy;
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../common/constants/app_key_local.dart';
 import '../../../utils/data_global.dart';
@@ -64,6 +65,14 @@ class CustomLanguage {
 class TranslationService extends Translations {
   static const fallbackLocaleVi = Locale('vi', 'VN');
   static const fallbackLocaleEn = Locale('en', 'US');
+
+  static const delegates = <LocalizationsDelegate<dynamic>>[
+    ...GlobalMaterialLocalizations.delegates,
+    // GetX 4.7.3 vẫn cần Material và Cupertino của SDK cho tiếng Việt.
+    // Bỏ nhóm này khi GetMaterialApp chuyển sang material_ui.
+    // ignore: deprecated_member_use
+    ...legacy.GlobalMaterialLocalizations.delegates,
+  ];
 
   static final catalog = Map<Locale, Map<String, String>>.unmodifiable({
     fallbackLocaleVi: vi_VN,

@@ -1,14 +1,15 @@
 // ignore_for_file: avoid_relative_lib_imports
 
 import 'package:dio/dio.dart' as dio;
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../lib/app.dart';
 import '../lib/common/service/lang/translation_service.dart';
 import '../lib/common/service/logger/http_inspector.dart';
 import '../lib/common/widgets/common_ui_state.dart';
+import '../lib/common/widgets/popup/custom_popup.dart';
 
 Widget app(Widget child, {Locale locale = const Locale('en', 'US')}) {
   return MaterialApp(
@@ -20,6 +21,86 @@ Widget app(Widget child, {Locale locale = const Locale('en', 'US')}) {
 }
 
 void main() {
+  testWidgets('a popup requires an overlay and can use the GetX root', (
+    tester,
+  ) async {
+    final popup = GlobalPopupController.instance;
+    addTearDown(() => Get.reset());
+    addTearDown(popup.dismiss);
+    bool show(BuildContext context) =>
+        popup.show(context: context, builder: (_) => const Text('Popup'));
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    expect(show(tester.element(find.byType(SizedBox))), isFalse);
+    expect(popup.isShowing, isFalse);
+
+    await tester.pumpWidget(const GetMaterialApp(home: SizedBox.shrink()));
+    expect(show(Get.context!), isTrue);
+    await tester.pump();
+    expect(find.text('Popup'), findsOneWidget);
+    popup.dismiss();
+    await tester.pump();
+    expect(find.text('Popup'), findsNothing);
+  });
+
+  testWidgets('GetX app shows Material snackbars on the current scaffold', (
+    tester,
+  ) async {
+    addTearDown(() => Get.reset());
+    await tester.pumpWidget(
+      GetMaterialApp(
+        builder: App.builder,
+        localizationsDelegates: TranslationService.delegates,
+        home: const Scaffold(body: Text('Home')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final messenger = ScaffoldMessenger.of(tester.element(find.text('Home')));
+    messenger.showSnackBar(const SnackBar(content: Text('Saved')));
+    await tester.pumpAndSettle();
+    expect(find.text('Saved'), findsOneWidget);
+    messenger.hideCurrentSnackBar();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('GetX opens inspector filters and dialogs in Vietnamese', (
+    tester,
+  ) async {
+    addTearDown(() => Get.reset());
+    addTearDown(() => HttpInspector.instance.filterByMethod('ALL'));
+    tester.view.physicalSize = const Size(1080, 2160);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      GetMaterialApp(
+        builder: App.builder,
+        locale: TranslationService.fallbackLocaleVi,
+        supportedLocales: TranslationService.supportedLocales,
+        localizationsDelegates: TranslationService.delegates,
+        home: HttpInspectorScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.search));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ALL').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('POST').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Áp dụng'));
+    await tester.pumpAndSettle();
+    expect(HttpInspector.instance.methodFilter, 'POST');
+
+    await tester.tap(find.byIcon(Icons.more_horiz));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Thống kê'));
+    await tester.pumpAndSettle();
+    expect(find.text('Thống kê HTTP'), findsOneWidget);
+    await tester.tap(find.text('Đóng'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+  });
+
   testWidgets('only builds content on success and removes stale data', (
     tester,
   ) async {
