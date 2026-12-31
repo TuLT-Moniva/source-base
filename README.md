@@ -2,6 +2,8 @@
 
 > Base Flutter dùng cho các dự án nội bộ – tối ưu cho tốc độ phát triển, dễ bảo trì và mở rộng lâu dài.
 
+Xem [hướng dẫn sử dụng Flutter base](docs/huong-dan-su-dung.md) để bắt đầu từ bản sao, cấu hình app, chạy môi trường và dùng các module dùng chung.
+
 ## Khởi tạo từ bản sao Git
 
 Để chạy `flutter analyze` và `flutter test` với đúng `pubspec.lock`, dùng Flutter 3.50.2 (Dart 3.14.2) và chạy `flutter pub get --enforce-lockfile`.
@@ -441,14 +443,11 @@ Base mặc định dùng tiếng Việt. Khi khởi động, `await CustomLangua
 
 ### Retry API tự động
 
-- HTTP 401 gọi một lần `onUnauthorized(response)` ngay khi nhận phản hồi.
-- HTTP 500–599 tự gửi lại tối đa 3 lần cho mọi phương thức (tối đa 4 lần gửi). Nếu phản hồi cuối vẫn là 5xx, client gọi `onServerError(response)` một lần. Nếu thành công thì trả kết quả ngay. Nếu lần sau trả 401 thì gọi `onUnauthorized`.
-- Hai hàm mặc định rỗng nằm trong `lib/api/setup_dio/api_error_actions.dart`. Có thể viết logic trực tiếp ở đó hoặc truyền một instance qua `DioClient(dio, errorActions: ...)`.
-- Với thao tác ghi, dùng idempotency key nếu backend hỗ trợ chống trùng, hoặc tắt retry cho request đó bằng `Options(extra: {RetryInterceptor.allowRetry: false})`. Body kiểu `Stream` chỉ gửi một lần. Trong hai trường hợp này, phản hồi 5xx đầu tiên đã là phản hồi cuối. Với multipart, dùng file, bytes hoặc stream factory có thể mở lại khi retry.
-- Khi server trả lỗi HTTP, `DioClient` giữ status, headers và body. Lỗi không có phản hồi vẫn có status `0`; đọc `response.extra[DioClient.errorTypeKey]` để phân biệt timeout, hủy và lỗi kết nối.
-- `response.extra[TimingInterceptor.elapsedKey]` là thời gian của riêng lần gọi, gồm cả retry. Inspector ghi cấu trúc body đã che giá trị; nội dung copy hoặc export cũng dùng bản đã che.
-- Tuỳ chỉnh danh sách status code và số lần retry (mặc định: 3 lần)
-- Cấu hình tại: `api/setup_dio/dio_retry.dart`
+- Mặc định chỉ GET được gửi lại, tối đa 3 lần sau lần đầu. Các lỗi tạm thời gồm HTTP 408, 429, 502, 503, 504 và timeout khi kết nối hoặc nhận dữ liệu mà chưa có phản hồi.
+- Chỉ bật retry cho thao tác ghi khi backend đã có cơ chế chống trùng. Xem [cách bật hoặc tắt theo request](docs/huong-dan-su-dung.md#khi-nào-request-được-gửi-lại) và [cấu hình RetryInterceptor](lib/api/setup_dio/dio_retry.dart).
+- Sau lần gửi cuối, `DioClient` gọi `onUnauthorized(response)` cho 401 hoặc `onServerError(response)` cho 5xx, kể cả khi không retry. Hai callback mặc định trong [ApiErrorActions](lib/api/setup_dio/api_error_actions.dart) để trống. Truyền cách xử lý của dự án qua `DioClient(dio, errorActions: ...)`.
+- Khi có phản hồi HTTP, client giữ mã trạng thái, headers và body. Khi không có phản hồi, mã trạng thái là `0`. Đọc `response.extra[DioClient.errorTypeKey]` để phân biệt timeout, hủy và lỗi kết nối.
+- `response.extra[TimingInterceptor.elapsedKey]` là tổng thời gian gọi tính bằng mili giây, gồm cả retry. HTTP Inspector dùng bản đã che giá trị của body khi hiển thị, sao chép hoặc xuất dữ liệu.
 
 ### Local Storage (mã hoá)
 
